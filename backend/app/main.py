@@ -10,7 +10,16 @@ import asyncio
 
 from app.config import get_settings
 from app.database import init_db, close_db, get_db
-from app.routes import auth, technicians, positions, geofences, websocket, reports
+from app.routes import (
+    alerts,
+    auth,
+    geofence_events,
+    geofences,
+    positions,
+    reports,
+    technicians,
+    websocket,
+)
 from app.services.logout_service import LogoutService
 from app.utils.rate_limit import setup_rate_limit, limiter
 from app.services.geofence_service import start_periodic_check
@@ -22,6 +31,10 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
+docs_enabled = (
+    settings.environment.lower() == "dev"
+    and settings.enable_api_docs
+)
 
 
 @asynccontextmanager
@@ -83,6 +96,9 @@ app = FastAPI(
     version=settings.app_version,
     description="Platform de rastreamento e inteligência operacional para ISP",
     lifespan=lifespan,
+    docs_url="/docs" if docs_enabled else None,
+    redoc_url="/redoc" if docs_enabled else None,
+    openapi_url="/openapi.json" if docs_enabled else None,
 )
 
 # Configurar Rate Limiting
@@ -103,7 +119,14 @@ app.add_middleware(
 # ============================================
 @app.middleware("http")
 async def check_blacklisted_token(request: Request, call_next):
-    public_paths = ["/auth/login", "/auth/register", "/health", "/docs", "/openapi.json", "/"]
+    public_paths = [
+        "/auth/login",
+        "/auth/invites/accept",
+        "/health",
+        "/docs",
+        "/openapi.json",
+        "/",
+    ]
     if request.url.path in public_paths:
         return await call_next(request)
 
@@ -119,6 +142,25 @@ async def check_blacklisted_token(request: Request, call_next):
             break
 
     return await call_next(request)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+    )
+    if settings.environment.lower() != "dev":
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
+    if request.url.path.startswith("/auth"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 # Health check
@@ -143,9 +185,11 @@ async def root():
 
 # Registrar rotas
 app.include_router(auth.router)
+app.include_router(alerts.router)
 app.include_router(technicians.router)
 app.include_router(positions.router)
 app.include_router(geofences.router)
+app.include_router(geofence_events.router)
 app.include_router(websocket.router)
 app.include_router(reports.router)
 
@@ -165,10 +209,10 @@ async def http_exception_handler(request: Request, exc: HTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    logger.error(f"Erro de validação: {exc.errors()}")
+    logger.warning("Erro de validação na requisição")
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-        content={"detail": exc.errors(), "type": "validation_error"},
+        content={"detail": "Dados inválidos", "type": "validation_error"},
     )
 
 

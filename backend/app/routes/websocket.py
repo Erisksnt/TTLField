@@ -40,6 +40,20 @@ async def websocket_endpoint(
         )
         return
 
+    if client_type not in {"technician", "frontend"}:
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        logger.warning("Conexao WebSocket recusada (tipo invalido) - client_type=%s", client_type)
+        return
+
+    if client_type == "technician" and user.role != "admin":
+        await websocket.close(code=status.WS_1008_POLICY_VIOLATION)
+        logger.warning(
+            "Conexao WebSocket de escrita recusada para role=%s - client_id=%s",
+            user.role,
+            client_id,
+        )
+        return
+
     await manager.connect(websocket, client_type, client_id)
     logger.info("WebSocket autenticado: user=%s client_type=%s client_id=%s", user.email, client_type, client_id)
 

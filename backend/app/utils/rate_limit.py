@@ -1,5 +1,5 @@
 ## backend/app/utils/rate_limit.py
-from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 from fastapi import FastAPI, Request
@@ -28,9 +28,16 @@ else:
 def setup_rate_limit(app: FastAPI):
     """Configurar rate limiting na aplicação"""
     app.state.limiter = limiter
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
     logger.info("✅ Setup rate limiting concluído")
 
 
 API_LIMIT = "200/minute"
 ADMIN_LIMIT = "500/minute"
+
+
+async def rate_limit_exceeded_handler(request: Request, exc: RateLimitExceeded):
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Muitas requisições. Tente novamente mais tarde."},
+    )

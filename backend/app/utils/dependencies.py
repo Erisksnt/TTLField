@@ -88,14 +88,14 @@ def require_roles(*allowed_roles: str):
     """
     Factory de dependência para restringir uma rota a papéis específicos.
 
-    Uso: `current_user: User = Depends(require_roles("admin", "manager"))`
+    Uso: `current_user: User = Depends(require_roles("admin", "viewer"))`
 
-    Usuários com `is_admin=True` sempre passam, independente do `role`.
+    O campo `role` é a única fonte de autorização.
     """
     allowed = set(allowed_roles)
 
     async def _checker(user: User = Depends(get_current_user)) -> User:
-        if user.is_admin or user.role in allowed:
+        if user.role in allowed:
             return user
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

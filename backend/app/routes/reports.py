@@ -25,7 +25,7 @@ from app.services.traccar_service import TraccarService
 from app.services.report_service import ReportService
 from app.services.route_matching_service import RouteMatchingService
 from app.models.user import User
-from app.utils.dependencies import get_current_user
+from app.utils.dependencies import require_roles
 
 # --- Suporte a fuso horário ---
 try:
@@ -74,7 +74,9 @@ logger = logging.getLogger(__name__)
 
 
 @router.get("/health/traccar")
-async def check_traccar_health(current_user: User = Depends(get_current_user)):
+async def check_traccar_health(
+    current_user: User = Depends(require_roles("admin", "viewer")),
+):
     """Verifica conexão com o servidor Traccar."""
     try:
         traccar = TraccarService()
@@ -90,27 +92,20 @@ async def check_traccar_health(current_user: User = Depends(get_current_user)):
             devices = response.json()
             logger.info(f"✅ Conexão com Traccar bem-sucedida! {len(devices)} devices encontrados")
             return {
-                "status": "✅ Conectado",
-                "traccar_url": traccar.base_url,
+                "status": "connected",
                 "devices_total": len(devices),
-                "devices": [{"id": d.get("id"), "name": d.get("name"), "uniqueId": d.get("uniqueId"), "category": d.get("category")} for d in devices],
                 "timestamp": now.isoformat()
             }
         else:
             logger.error(f"❌ Erro ao conectar com Traccar: Status {response.status_code}")
             return {
-                "status": "❌ Erro de conexão",
-                "traccar_url": traccar.base_url,
-                "error": f"HTTP {response.status_code}",
-                "response": response.text[:500] if response.text else "Sem resposta",
+                "status": "unavailable",
                 "timestamp": now.isoformat()
             }
     except Exception as e:
         logger.error(f"❌ Erro ao testar Traccar: {str(e)}")
         return {
-            "status": "❌ Erro de conexão",
-            "error": str(e),
-            "message": "Verifique se o Traccar está rodando e acessível no IP configurado",
+            "status": "unavailable",
             "timestamp": datetime.now(TZ_BRASILIA).replace(tzinfo=None).isoformat()
         }
 
@@ -121,7 +116,7 @@ async def get_report_summary(
     start_date: str = Query(..., description="Data inicial (ISO 8601)"),
     end_date: str = Query(..., description="Data final (ISO 8601)"),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obtém o resumo das estatísticas de um técnico em um período."""
     try:
@@ -216,7 +211,7 @@ async def get_route(
     start_date: str = Query(..., description="Data inicial (ISO 8601)"),
     end_date: str = Query(..., description="Data final (ISO 8601)"),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obtém os pontos da rota de um técnico em um período."""
     try:
@@ -288,7 +283,7 @@ async def get_route_matched(
     start_date: str = Query(..., description="Data inicial (ISO 8601)"),
     end_date: str = Query(..., description="Data final (ISO 8601)"),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obtém os pontos da rota e, opcionalmente, a geometria casada pelo provedor de rota."""
     try:
@@ -390,7 +385,7 @@ async def get_geofence_events(
     start_date: str = Query(..., description="Data inicial (ISO 8601)"),
     end_date: str = Query(..., description="Data final (ISO 8601)"),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obtém os eventos de geofence de um técnico em um período."""
     try:
@@ -443,7 +438,7 @@ async def get_stops(
     start_date: str = Query(..., description="Data inicial (ISO 8601)"),
     end_date: str = Query(..., description="Data final (ISO 8601)"),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obtém os pontos de parada de um técnico em um período."""
     try:
@@ -496,7 +491,7 @@ async def get_alerts_report(
     start_date: str = Query(..., description="Data inicial (ISO 8601)"),
     end_date: str = Query(..., description="Data final (ISO 8601)"),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obtém os alertas de um técnico em um período."""
     try:

@@ -6,7 +6,7 @@ from app.database import get_db
 from app.models.geofence import Geofence
 from app.schemas.geofence import GeofenceCreate, GeofenceResponse, GeofenceUpdate
 from app.models.user import User
-from app.utils.dependencies import get_current_user, require_roles
+from app.utils.dependencies import require_roles
 import logging
 
 router = APIRouter(prefix="/geofences", tags=["geofences"])
@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 async def create_geofence(
     geofence: GeofenceCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "manager", "supervisor")),
+    current_user: User = Depends(require_roles("admin")),
 ):
     """Criar novo geofence"""
     try:
@@ -42,7 +42,7 @@ async def list_geofences(
     skip: int = 0,
     limit: int = 100,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Listar todos os geofences"""
     try:
@@ -63,7 +63,7 @@ async def list_geofences(
 async def get_geofence(
     geofence_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obter detalhes de um geofence"""
     try:
@@ -94,7 +94,7 @@ async def update_geofence(
     geofence_id: str,
     geofence_update: GeofenceUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "manager", "supervisor")),
+    current_user: User = Depends(require_roles("admin")),
 ):
     """Atualizar geofence"""
     try:
@@ -131,7 +131,7 @@ async def update_geofence(
 async def delete_geofence(
     geofence_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "manager")),
+    current_user: User = Depends(require_roles("admin")),
 ):
     """Soft delete - marcar como deletado"""
     try:

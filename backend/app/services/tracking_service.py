@@ -10,9 +10,30 @@ from app.models.technician import Technician
 from app.schemas.position import PositionCreate, PositionResponse
 from app.services.traccar_service import TraccarService
 from app.database import AsyncSessionLocal
+from app.config import get_settings
 from math import radians, cos, sin, asin, sqrt
 
 logger = logging.getLogger(__name__)
+settings = get_settings()
+
+
+def resolve_traccar_device(devices: list[dict], technician: Technician) -> dict | None:
+    """Resolve o dispositivo pelo ID persistido ou pelo employee_id no Traccar."""
+    device = next(
+        (item for item in devices if str(item.get("id")) == technician.device_id),
+        None,
+    )
+    if device:
+        return device
+
+    return next(
+        (
+            item
+            for item in devices
+            if item.get("uniqueId") == technician.employee_id
+        ),
+        None,
+    )
 
 
 class TrackingService:
@@ -129,7 +150,7 @@ async def update_all_technicians_positions():
         return
 
     print("🔍 Buscando dispositivos no Traccar...")
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
         try:
             response = await client.get(f"{traccar.api_url}/devices", cookies={"JSESSIONID": traccar.session_cookie})
             print(f"🔍 Status da resposta /devices: {response.status_code}")
@@ -164,23 +185,26 @@ async def update_all_technicians_positions():
         now = datetime.utcnow()
 
         for tech in technicians:
-            if not tech.device_id:
-                print(f"⏭️ Técnico {tech.name} (ID {tech.id}) sem device_id, ignorado")
-                logger.debug(f"⏭️ Técnico {tech.name} sem device_id, ignorado")
-                continue
-
             print(f"🔍 Processando técnico: {tech.name} (device_id: {tech.device_id})")
-            device = next((d for d in devices if str(d.get("id")) == tech.device_id), None)
+            device = resolve_traccar_device(devices, tech)
             if not device:
                 print(f"⏭️ Técnico {tech.name} (device_id {tech.device_id}) não encontrado no Traccar")
                 logger.debug(f"⏭️ Técnico {tech.name} (device_id {tech.device_id}) não encontrado no Traccar")
                 continue
 
+            if not tech.device_id:
+                tech.device_id = str(device["id"])
+                logger.info(
+                    "Vínculo restaurado para técnico %s: device_id=%s",
+                    tech.name,
+                    tech.device_id,
+                )
+
             print(f"🔍 Dispositivo encontrado: {device.get('name')} (ID: {device.get('id')})")
 
             # Busca posição mais recente
             position = None
-            async with httpx.AsyncClient() as client:
+            async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
                 pos_response = await client.get(
                     f"{traccar.api_url}/positions?deviceId={device['id']}&limit=1",
                     cookies={"JSESSIONID": traccar.session_cookie}

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import AliasChoices, BaseModel, Field, ConfigDict
 from datetime import datetime
 from typing import Optional, Literal, Any
 
@@ -19,12 +19,15 @@ class AlertResponse(AlertBase):
     is_acknowledged: bool
     acknowledged_at: Optional[datetime]
     acknowledged_by: Optional[str]
-    metadata: Optional[dict[str, Any]]
+    metadata: Optional[dict[str, Any]] = Field(
+        default=None,
+        validation_alias=AliasChoices("metadata", "extra_data"),
+    )
     triggered_at: datetime
     resolved_at: Optional[datetime]
     created_at: datetime
     
-    model_config = ConfigDict(from_attributes=True)
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
 
 
 class AlertAcknowledge(BaseModel):

@@ -12,7 +12,7 @@ from app.schemas.technician import (
 )
 from app.services.traccar_service import TraccarService
 from app.models.user import User
-from app.utils.dependencies import get_current_user, require_roles
+from app.utils.dependencies import require_roles
 import logging
 
 router = APIRouter(prefix="/technicians", tags=["technicians"])
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 async def create_technician(
     technician: TechnicianCreate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "manager", "supervisor")),
+    current_user: User = Depends(require_roles("admin")),
 ):
     try:
         # Verifica se employee_id já existe no banco (não deletado)
@@ -40,19 +40,24 @@ async def create_technician(
                 detail="ID de funcionário já cadastrado",
             )
 
-        # Tenta buscar dispositivo no Traccar
-        traccar_service = TraccarService()
-        existing_device = await traccar_service.get_device_by_unique_id(technician.employee_id)
+        device_id = None
+        try:
+            traccar_service = TraccarService()
+            existing_device = await traccar_service.get_device_by_unique_id(technician.employee_id)
 
-        if existing_device:
-            device_id = str(existing_device.get("id"))
-        else:
-            # Cria novo dispositivo no Traccar
-            new_device = await traccar_service.create_device(
-                name=technician.name,
-                unique_id=technician.employee_id
+            if existing_device:
+                device_id = str(existing_device.get("id"))
+            else:
+                new_device = await traccar_service.create_device(
+                    name=technician.name,
+                    unique_id=technician.employee_id
+                )
+                device_id = str(new_device.get("id")) if new_device else None
+        except Exception as exc:
+            logger.warning(
+                "Não foi possível sincronizar o técnico com o Traccar: %s",
+                str(exc),
             )
-            device_id = str(new_device.get("id")) if new_device else None
 
         # Prepara dados para inserção
         technician_data = technician.dict()
@@ -81,7 +86,7 @@ async def list_technicians(
     skip: int = 0,
     limit: int = 100,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Listar todos os técnicos"""
     try:
@@ -108,7 +113,7 @@ async def list_technicians(
 async def get_technician(
     technician_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_roles("admin", "viewer")),
 ):
     """Obter detalhes de um técnico"""
     try:
@@ -141,7 +146,7 @@ async def update_technician(
     technician_id: str,
     technician_update: TechnicianUpdate,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "manager", "supervisor")),
+    current_user: User = Depends(require_roles("admin")),
 ):
     """Atualizar informações de um técnico"""
     try:
@@ -180,7 +185,7 @@ async def update_technician(
 async def delete_technician(
     technician_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_roles("admin", "manager")),
+    current_user: User = Depends(require_roles("admin")),
 ):
     """Soft delete - marcar como deletado e remover do Traccar"""
     try:

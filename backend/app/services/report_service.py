@@ -25,6 +25,16 @@ class Journey:
 
     @property
     def average_speed_kmh(self) -> float:
+        if self.segments:
+            total_time_seconds = sum(segment["time_seconds"] for segment in self.segments)
+            if total_time_seconds <= 0:
+                return 0.0
+            weighted_speed = sum(
+                segment["speed_kmh"] * segment["time_seconds"]
+                for segment in self.segments
+            )
+            return weighted_speed / total_time_seconds
+
         if self.total_time_seconds <= 0:
             return 0.0
         return self.total_distance_km / (self.total_time_seconds / 3600)
@@ -62,20 +72,18 @@ class ReportService:
 
         journeys: List[Journey] = []
         current_segments: List[Dict] = []
-        stopped_seconds = 0.0
-
         for segment in segments:
             if segment["is_moving"]:
-                if current_segments and stopped_seconds / 60 >= inactivity_threshold_minutes:
+                if segment["time_seconds"] / 60 >= inactivity_threshold_minutes:
                     journey = cls._build_journey_from_segments(current_segments)
                     if journey:
                         journeys.append(journey)
                     current_segments = []
+                    continue
 
                 current_segments.append(segment)
-                stopped_seconds = 0.0
-            elif current_segments:
-                stopped_seconds += segment["time_seconds"]
+            elif not current_segments:
+                continue
 
         if current_segments:
             journey = cls._build_journey_from_segments(current_segments)
@@ -106,7 +114,14 @@ class ReportService:
         total_distance = sum(journey.total_distance_km for journey in journeys)
         total_time_seconds = sum(journey.total_time_seconds for journey in journeys)
         max_speed = max((journey.max_speed_kmh for journey in journeys), default=0.0)
-        avg_speed = (total_distance / (total_time_seconds / 3600)) if total_time_seconds > 0 else 0.0
+        avg_speed = (
+            sum(
+                journey.average_speed_kmh * journey.total_time_seconds
+                for journey in journeys
+            ) / total_time_seconds
+            if total_time_seconds > 0
+            else 0.0
+        )
 
         return {
             "total_distance_km": round(total_distance, 2),
@@ -252,8 +267,11 @@ class ReportService:
                 speed_kmh = 0.0
 
             is_moving = (
-                distance_m >= cls.MIN_MOVEMENT_DISTANCE_M
-                and speed_kmh >= cls.MIN_SPEED_KMH
+                speed_kmh >= cls.MIN_SPEED_KMH
+                and (
+                    distance_m >= cls.MIN_MOVEMENT_DISTANCE_M
+                    or validated_gps_speed_kmh is not None
+                )
             )
 
             segments.append({
@@ -286,7 +304,7 @@ class ReportService:
         if not cls._is_valid_speed(gps_speed_kmh):
             return None
 
-        if distance_m < cls.MIN_MOVEMENT_DISTANCE_M and gps_speed_kmh >= cls.MIN_SPEED_KMH:
+        if distance_m <= 0 and gps_speed_kmh >= cls.MIN_SPEED_KMH:
             return None
 
         if gps_speed_kmh < cls.MIN_SPEED_KMH and inferred_speed_kmh >= cls.MIN_SPEED_KMH:

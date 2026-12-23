@@ -35,8 +35,9 @@ class OpenRouteServiceProvider:
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.post(url, json=payload, headers=headers)
             if response.status_code != 200:
-                body = response.text[:500]
-                raise RuntimeError(f"ORS request failed: {response.status_code} {body}")
+                raise RuntimeError(
+                    f"ORS request failed: status={response.status_code}"
+                )
 
             data = response.json()
 

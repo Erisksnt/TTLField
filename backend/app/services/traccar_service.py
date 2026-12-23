@@ -18,7 +18,7 @@ class TraccarService:
     
     async def authenticate(self) -> bool:
         """Autenticar no Traccar usando form-data"""
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
             data = {
                 "email": self.username,
                 "password": self.password
@@ -39,7 +39,7 @@ class TraccarService:
         """Criar dispositivo no Traccar"""
         if not self.session_cookie:
             await self.authenticate()
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
             response = await client.post(
                 f"{self.api_url}/devices",
                 json={
@@ -53,14 +53,14 @@ class TraccarService:
                 logger.info(f"✅ Dispositivo criado: {name} (ID: {unique_id})")
                 return response.json()
             else:
-                logger.error(f"❌ Erro ao criar dispositivo: {response.text}")
+                logger.error(f"❌ Erro ao criar dispositivo: status={response.status_code}")
                 return None
     
     async def delete_device(self, device_id: str) -> bool:
         """Deletar dispositivo no Traccar"""
         if not self.session_cookie:
             await self.authenticate()
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
             response = await client.delete(
                 f"{self.api_url}/devices/{device_id}",
                 cookies={"JSESSIONID": self.session_cookie}
@@ -69,14 +69,14 @@ class TraccarService:
                 logger.info(f"✅ Dispositivo deletado no Traccar: {device_id}")
                 return True
             else:
-                logger.error(f"❌ Erro ao deletar dispositivo: {response.status_code} - {response.text}")
+                logger.error(f"❌ Erro ao deletar dispositivo: status={response.status_code}")
                 return False
 
     async def get_device_by_unique_id(self, unique_id: str) -> dict | None:
         """Busca um dispositivo no Traccar pelo uniqueId."""
         if not self.session_cookie:
             await self.authenticate()
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
             response = await client.get(
                 f"{self.api_url}/devices",
                 cookies={"JSESSIONID": self.session_cookie}
@@ -92,7 +92,7 @@ class TraccarService:
         """Retorna todos os dispositivos do Traccar."""
         if not self.session_cookie:
             await self.authenticate()
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
             response = await client.get(
                 f"{self.api_url}/devices",
                 cookies={"JSESSIONID": self.session_cookie}
@@ -116,7 +116,7 @@ class TraccarService:
 
         logger.info(f"📡 Buscando posições: deviceId={device_id}, from={start_str}, to={end_str}")
 
-        async with httpx.AsyncClient() as client:
+        async with httpx.AsyncClient(timeout=settings.traccar_timeout_seconds) as client:
             response = await client.get(
                 f"{self.api_url}/positions",
                 params={
@@ -131,5 +131,5 @@ class TraccarService:
                 logger.info(f"✅ Posições encontradas: {len(data)}")
                 return data
             else:
-                logger.error(f"❌ Erro ao buscar posições históricas: {response.status_code} - {response.text}")
+                logger.error(f"❌ Erro ao buscar posições históricas: status={response.status_code}")
                 return []
