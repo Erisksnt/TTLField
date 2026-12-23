@@ -1,6 +1,6 @@
 // frontend/src/pages/LoginPage.tsx
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store/auth'
 
 export default function LoginPage() {
@@ -62,85 +62,78 @@ export default function LoginPage() {
       setIsLoading(false)
     }
   }
-
+  
   return (
-    <div className="min-h-screen bg-[#0b1e2d] flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg shadow-2xl w-full max-w-md p-8">
-        {/* LOGO - caminho absoluto */}
-        <div className="flex justify-center mb-6">
-          <img 
-            src="/logo-menu.png" 
-            alt="Total Links Tracker" 
-            className="h-18 w-auto"
-          />
-        </div>
-        
-        <p className="text-gray-600 text-center mb-6">Plataforma de Rastreamento Operacional</p>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              E-mail
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                if (errors.email) setErrors({ ...errors, email: '' })
-              }}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${
-                errors.email ? 'border-red-500' : 'border-gray-300'
-              }`}
-              placeholder="seu@email.com"
+      <div
+        className="relative min-h-screen w-full bg-brand-page flex items-center justify-center p-4 bg-contain bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/bg-clientes.png')" }}
+      >
+        <div className="relative z-10 bg-brand-card rounded-brandCard shadow-2xl w-full max-w-md p-8">
+          {/* LOGO - caminho absoluto */}
+          <div className="flex justify-center mb-6">
+            <img
+              src="/totallinks-logo-menu.png"
+              alt="Total Links Tracker"
+              className="h-18 w-auto"
             />
-            {errors.email && (
-              <p className="text-red-500 text-xs mt-1">{errors.email}</p>
-            )}
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Senha
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => {
-                setPassword(e.target.value)
-                if (errors.password) setErrors({ ...errors, password: '' })
-              }}
-              className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none ${
-                errors.password ? 'border-red-500' : 'border-gray-300'
-              }`}
-              placeholder="••••••••"
-            />
-            {errors.password && (
-              <p className="text-red-500 text-xs mt-1">{errors.password}</p>
-            )}
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg transition disabled:opacity-50"
-          >
-            {isLoading ? 'Entrando...' : 'Entrar'}
-          </button>
-        </form>
-
-        <div className="mt-6 text-center">
-          <p className="text-gray-600 text-sm">
-            Não tem conta?{' '}
-            <Link
-              to="/register"
-              className="text-blue-600 hover:text-blue-700 font-semibold"
-            >
-              Criar conta
-            </Link>
+          <p className="text-brand-text-muted text-center mb-6">
+            Plataforma de Rastreamento Operacional
           </p>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-brand-text-body mb-1">
+                E-mail
+              </label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value)
+                  if (errors.email) setErrors({ ...errors, email: '' })
+                }}
+                className={`w-full px-4 py-2 border rounded-brandInput focus:ring-2 focus:ring-brand-primary-light focus:border-transparent outline-none ${
+                  errors.email ? 'border-brand-danger' : 'border-brand-border'
+                }`}
+                placeholder="seu@email.com"
+              />
+              {errors.email && (
+                <p className="text-brand-danger-text text-xs mt-1">{errors.email}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-brand-text-body mb-1">
+                Senha
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value)
+                  if (errors.password) setErrors({ ...errors, password: '' })
+                }}
+                className={`w-full px-4 py-2 border rounded-brandInput focus:ring-2 focus:ring-brand-primary-light focus:border-transparent outline-none ${
+                  errors.password ? 'border-brand-danger' : 'border-brand-border'
+                }`}
+                placeholder="••••••••"
+              />
+              {errors.password && (
+                <p className="text-brand-danger-text text-xs mt-1">{errors.password}</p>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full bg-brand-primary-light hover:bg-brand-primary-hover text-white font-semibold py-2 px-4 rounded-brandPill transition disabled:opacity-50"
+            >
+              {isLoading ? 'Entrando...' : 'Entrar'}
+            </button>
+          </form>
         </div>
       </div>
-    </div>
-  )
+    )
 }
