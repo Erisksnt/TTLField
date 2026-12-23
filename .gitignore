@@ -2,8 +2,8 @@
 .env
 .env.local
 .env.*.local
-.env.example
-/backend/.env.example
+!.env.example
+!backend/.env.example
 
 # IDE
 .vscode/
@@ -48,3 +48,8 @@ Thumbs.db
 /traccar/conf/database_producao.mv.db
 
 docker-compose2.yml
+
+.github
+IMPLEMENTATION_SPEC.md
+TODO.md
+docs/

@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME:-isp_tracker} 
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -33,15 +33,18 @@ services:
       ALGORITHM: HS256
       ACCESS_TOKEN_EXPIRE_MINUTES: 30
       REFRESH_TOKEN_EXPIRE_DAYS: 7
+      APP_ENV: ${APP_ENV:-production}
       ENVIRONMENT: ${ENVIRONMENT:-production}
-      TRACCAR_URL: ${TRACCAR_URL:-http://traccar:8082}
+      DEBUG: ${DEBUG:-false}
+      ENABLE_API_DOCS: ${ENABLE_API_DOCS:-false}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:5173"]}
+      TRACCAR_URL: http://traccar:8082
+      TRACCAR_TIMEOUT_SECONDS: ${TRACCAR_TIMEOUT_SECONDS:-10}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
-    volumes:
-      - ./backend:/app
     networks:
       - tracker_network
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000
@@ -53,30 +56,29 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+        VITE_APP_ENV: ${VITE_APP_ENV:-production}
     container_name: isp-tracker-dashboard
     ports:
-      - "5173:80"
+      - "5173:8080"
     depends_on:
       - backend
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
     networks:
       - tracker_network
     environment:
       VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+      VITE_APP_ENV: ${VITE_APP_ENV:-production}
       TRACCAR_URL: http://traccar:8082
 
   # Traccar (GPS Tracking Engine)
   traccar:
-    image: traccar/traccar:latest
+    image: ${TRACCAR_IMAGE:-traccar/traccar:6.10.0}
     container_name: isp-tracker-traccar
     ports:
-      - "8082:8082"
-      - "5005:5005"
+      - "127.0.0.1:8082:8082"
+      - "127.0.0.1:5005:5005"
       - "5055:5055"
-      - "5067:5067"
-      - "6046:6046"
+      - "127.0.0.1:5067:5067"
+      - "127.0.0.1:6046:6046"
     volumes:
       - traccar_data:/opt/traccar/data
       - traccar_conf:/opt/traccar/conf
