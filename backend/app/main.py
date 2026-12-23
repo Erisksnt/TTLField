@@ -32,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 settings = get_settings()
 docs_enabled = (
-    settings.environment.lower() == "dev"
+    settings.environment.lower() in {"dev", "development", "local"}
     and settings.enable_api_docs
 )
 
@@ -145,21 +145,28 @@ async def check_blacklisted_token(request: Request, call_next):
 
 
 @app.middleware("http")
-async def security_headers(request: Request, call_next):
+async def security_headers_middleware(request: Request, call_next):
     response = await call_next(request)
-    response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["X-Frame-Options"] = "DENY"
-    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=()"
-    response.headers["Content-Security-Policy"] = (
-        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
-    )
-    if settings.environment.lower() != "dev":
-        response.headers["Strict-Transport-Security"] = (
-            "max-age=31536000; includeSubDomains"
+    path = request.url.path
+
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "geolocation=(), camera=(), microphone=()")
+
+    if docs_enabled and path in {"/docs", "/redoc", "/openapi.json"}:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+            "img-src 'self' data: https://cdn.jsdelivr.net; "
+            "font-src 'self' https://cdn.jsdelivr.net data:;"
         )
-    if request.url.path.startswith("/auth"):
-        response.headers["Cache-Control"] = "no-store"
+    else:
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        )
+
     return response
 
 
