@@ -2,7 +2,7 @@
 import sys
 import os
 from pathlib import Path
-import time
+import asyncio
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -22,37 +22,38 @@ def client():
 def auth_token(client):
     """Fixture para obter token de autenticação"""
     import uuid
+    from sqlalchemy.future import select
+    from app.database import AsyncSessionLocal
+    from app.models.user import User
+    from app.utils.security import hash_password
+    from app.utils.jwt import create_access_token
+
     unique_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
     username = f"user_{uuid.uuid4().hex[:8]}"
     password = "12345678"
-    
-    # Registrar (com delay para evitar rate limit)
-    time.sleep(1)
-    reg_response = client.post("/auth/register", json={
-        "email": unique_email,
-        "username": username,
-        "password": password
-    })
-    
-    if reg_response.status_code != 201:
-        # Se falhar por rate limit, esperar mais e tentar novamente
-        time.sleep(3)
-        unique_email = f"test_{uuid.uuid4().hex[:8]}@example.com"
-        username = f"user_{uuid.uuid4().hex[:8]}"
-        reg_response = client.post("/auth/register", json={
-            "email": unique_email,
-            "username": username,
-            "password": password
-        })
-    
-    assert reg_response.status_code == 201, f"Registro falhou: {reg_response.status_code}"
-    
-    # Login com delay
-    time.sleep(1)
-    login_response = client.post("/auth/login", json={
-        "email": unique_email,
-        "password": password
-    })
-    
-    assert login_response.status_code == 200, f"Login falhou: {login_response.status_code} - {login_response.text}"
-    return login_response.json().get("access_token")
+
+    async def create_admin():
+        async with AsyncSessionLocal() as db:
+            result = await db.execute(
+                select(User).where(User.email == unique_email)
+            )
+            assert result.scalar_one_or_none() is None
+            user = User(
+                email=unique_email,
+                username=username,
+                hashed_password=hash_password(password),
+                role="admin",
+                is_active=True,
+            )
+            db.add(user)
+            await db.commit()
+            await db.refresh(user)
+            return create_access_token(
+                data={
+                    "sub": str(user.id),
+                    "email": user.email,
+                    "role": user.role,
+                }
+            )
+
+    return asyncio.run(create_admin())

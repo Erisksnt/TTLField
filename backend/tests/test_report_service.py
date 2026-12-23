@@ -36,9 +36,9 @@ class TestReportService:
         
         # Primeira viagem: 30 km em 30 min
         current_time = base_time
-        # Simular ~15 pontos durante 30 min a 60 km/h (~1.67 m/s)
-        for i in range(15):
-            lat = -23.5505 + (i * 0.01)  # Simular movimento ao norte
+        # Simular 16 pontos durante 30 min a 60 km/h (~1.67 m/s)
+        for i in range(16):
+            lat = -23.5505 + (i * 0.018)  # Simular movimento ao norte
             lon = -46.6333
             pos_time = current_time + timedelta(minutes=i*2)
             positions.append(self.create_position(lat, lon, pos_time, speed=16.7))
@@ -47,8 +47,8 @@ class TestReportService:
         current_time = current_time + timedelta(hours=3.5)
         
         # Segunda viagem: 30 km em 30 min
-        for i in range(15):
-            lat = -23.5505 + 0.15 + (i * 0.01)
+        for i in range(16):
+            lat = -23.5505 + 0.30 + (i * 0.018)
             lon = -46.6333
             pos_time = current_time + timedelta(minutes=i*2)
             positions.append(self.create_position(lat, lon, pos_time, speed=16.7))
