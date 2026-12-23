@@ -96,7 +96,7 @@ export default function GeofenceTab({ data, stops }: GeofenceTabProps) {
 
   if (!hasGeofenceEvents && !hasStops) {
     return (
-      <div className="text-center py-12 text-gray-500">
+      <div className="text-center py-12 text-brand-text-muted">
         <p className="text-lg">Nenhum evento de geofence ou parada encontrado para o período selecionado</p>
       </div>
     )
@@ -185,7 +185,7 @@ export default function GeofenceTab({ data, stops }: GeofenceTabProps) {
                   <Tooltip sticky>
                     <div className="text-sm">
                       <p className="font-semibold">{event.geofence_name}</p>
-                      <p className="text-gray-600">{label} em {formatTime(event.timestamp)}</p>
+                      <p className="text-brand-text-muted">{label} em {formatTime(event.timestamp)}</p>
                     </div>
                   </Tooltip>
                 </Marker>
@@ -206,8 +206,8 @@ export default function GeofenceTab({ data, stops }: GeofenceTabProps) {
                 <Tooltip sticky>
                   <div className="text-sm">
                     <p className="font-semibold">⏸️ Parada</p>
-                    <p className="text-gray-600">Duração: {formatDuration(stop.duration_minutes)}</p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-brand-text-muted">Duração: {formatDuration(stop.duration_minutes)}</p>
+                    <p className="text-xs text-brand-text-muted">
                       {formatTime(stop.start_time)} - {formatTime(stop.end_time)}
                     </p>
                   </div>
@@ -221,26 +221,26 @@ export default function GeofenceTab({ data, stops }: GeofenceTabProps) {
         </div>
 
         {/* Lista de eventos */}
-        <div className="bg-white rounded-lg border p-4 max-h-96 overflow-y-auto">
-          <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-blue-500" />
+        <div className="bg-brand-card rounded-lg border p-4 max-h-96 overflow-y-auto">
+          <h3 className="font-semibold text-brand-text-main mb-3 flex items-center gap-2">
+            <MapPin className="w-4 h-4 text-brand-primary-light" />
             Eventos de Geofence
           </h3>
           <div className="space-y-3">
             {Object.entries(eventsByGeofence).map(([name, events]) => (
               <div key={name} className="border rounded-lg p-2">
-                <p className="font-medium text-sm text-gray-900">{name}</p>
+                <p className="font-medium text-sm text-brand-text-main">{name}</p>
                 {events.map((event, idx) => (
                   <button
                     key={idx}
                     type="button"
                     onClick={() => handleGeofenceEventClick(event)}
-                    className="flex w-full items-center gap-2 text-xs text-gray-600 mt-1 text-left hover:text-blue-600"
+                    className="flex w-full items-center gap-2 text-xs text-brand-text-muted mt-1 text-left hover:text-brand-primary-light"
                   >
                     {event.event_type === 'enter' ? (
-                      <ArrowRight className="w-3 h-3 text-green-600" />
+                      <ArrowRight className="w-3 h-3 text-brand-success-text" />
                     ) : (
-                      <ArrowLeft className="w-3 h-3 text-orange-600" />
+                      <ArrowLeft className="w-3 h-3 text-brand-warning-text" />
                     )}
                     <span>{event.event_type === 'enter' ? 'Entrada' : 'Saída'}</span>
                     <span>•</span>
@@ -253,8 +253,8 @@ export default function GeofenceTab({ data, stops }: GeofenceTabProps) {
 
           {stops && stops.length > 0 && (
             <>
-              <h3 className="font-semibold text-gray-900 mt-4 mb-3 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-gray-500" />
+              <h3 className="font-semibold text-brand-text-main mt-4 mb-3 flex items-center gap-2">
+                <Clock className="w-4 h-4 text-brand-text-muted" />
                 Posições de Parada ({stops.length})
               </h3>
               <div className="space-y-2">
@@ -263,17 +263,17 @@ export default function GeofenceTab({ data, stops }: GeofenceTabProps) {
                     key={index}
                     type="button"
                     onClick={() => handleStopClick(stop, index)}
-                    className="w-full text-left flex items-center justify-between p-2 border rounded-lg hover:bg-gray-50"
+                    className="w-full text-left flex items-center justify-between p-2 border rounded-lg hover:bg-brand-page"
                   >
                     <div>
                       <p className="text-sm font-medium">Parada {index + 1}</p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-brand-text-muted">
                         {formatTime(stop.start_time)} - {formatTime(stop.end_time)}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-brand-text-muted">
                         Duração: {formatDuration(stop.duration_minutes)}
                       </p>
-                      <p className="text-xs text-gray-500 max-w-[180px] truncate">
+                      <p className="text-xs text-brand-text-muted max-w-[180px] truncate">
                         Address: {stop.address || "Address unavailable"}
                       </p>
                     </div>
@@ -309,12 +309,12 @@ function StopPopup({ stop, index }: { stop: StopPoint; index: number }) {
   }
 
   return (
-    <div className="text-sm max-w-xs rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+    <div className="text-sm max-w-xs rounded-lg border border-brand-border bg-brand-card p-3 shadow-sm">
       <div className="space-y-2">
         <div>
-          <p className="font-semibold text-gray-900">Parada {index + 1}</p>
+          <p className="font-semibold text-brand-text-main">Parada {index + 1}</p>
         </div>
-        <div className="text-gray-600 text-sm space-y-1">
+        <div className="text-brand-text-muted text-sm space-y-1">
           <p>Duração: {formatDuration(stop.duration_minutes)}</p>
           <p>{formatTime(stop.start_time)} - {formatTime(stop.end_time)}</p>
           <p>Endereço: {stop.address || 'Indisponível'}</p>

@@ -1,8 +1,11 @@
 // frontend/src/services/api.ts
 import axios, { AxiosInstance } from 'axios'
+import toast from 'react-hot-toast'
 import { TokenResponse, User, Technician, Position, Geofence, Alert } from '@/types'
+import { IS_DEV } from '@/config/environment'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const API_URL =
+  import.meta.env.VITE_API_URL || (IS_DEV ? 'http://localhost:8000' : '/api')
 
 class ApiService {
   private api: AxiosInstance
@@ -28,14 +31,17 @@ class ApiService {
     this.api.interceptors.response.use(
       (response) => response,
       (error) => {
-        // Só redireciona se NÃO for uma requisição de login
         const isLoginRequest = error.config?.url?.includes('/auth/login')
-        const isRegisterRequest = error.config?.url?.includes('/auth/register')
-        
-        if (error.response?.status === 401 && !isLoginRequest && !isRegisterRequest) {
+
+        if (error.response?.status === 401 && !isLoginRequest) {
           localStorage.removeItem('access_token')
           localStorage.removeItem('refresh_token')
+          toast.error('Sua sessão expirou. Faça login novamente.')
           window.location.href = '/login'
+        } else if (error.response?.status === 403) {
+          toast.error('Você não tem permissão para executar esta ação.')
+        } else if (error.response?.status === 429) {
+          toast.error('Muitas requisições. Tente novamente mais tarde.')
         }
         
         return Promise.reject(error)
@@ -49,16 +55,6 @@ class ApiService {
       email,
       password,
     })
-    return response.data
-  }
-
-  async register(data: {
-    email: string
-    username: string
-    password: string
-    full_name?: string
-  }): Promise<{ message: string; user_id: string }> {
-    const response = await this.api.post('/auth/register', data)
     return response.data
   }
 

@@ -1,5 +1,5 @@
 // frontend/src/pages/ReportsPage.tsx
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import Layout from '@/components/Layout'
 import OverviewTab from '@/components/reports/OverviewTab'
@@ -147,7 +147,7 @@ export default function ReportsPage() {
   }
 
   // Buscar dados do relatório
-  const fetchReportData = async () => {
+  const fetchReportData = useCallback(async () => {
     if (!selectedTechnician) {
       toast.error('Selecione um técnico')
       return
@@ -186,13 +186,13 @@ export default function ReportsPage() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [selectedTechnician, startDate, endDate])
 
   useEffect(() => {
     if (selectedTechnician && startDate && endDate) {
       fetchReportData()
     }
-  }, [selectedTechnician, startDate, endDate])
+  }, [fetchReportData, selectedTechnician, startDate, endDate])
 
   return (
     <Layout>
@@ -200,17 +200,17 @@ export default function ReportsPage() {
         {/* Cabeçalho */}
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Relatórios</h1>
-            <p className="text-gray-600">Análise detalhada da operação</p>
+            <h1 className="text-3xl font-bold text-brand-text-main">Relatórios</h1>
+            <p className="text-brand-text-muted">Análise detalhada da operação</p>
           </div>
         </div>
 
         {/* Filtros */}
-        <div className="bg-white rounded-lg shadow p-4 flex flex-wrap items-center gap-4">
+        <div className="bg-brand-card rounded-lg shadow p-4 flex flex-wrap items-center gap-4">
           <div className="flex-1 min-w-[180px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Técnico</label>
+            <label className="block text-sm font-medium text-brand-text-body mb-1">Técnico</label>
             <select 
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-brand-border rounded-lg focus:ring-2 focus:ring-brand-primary-light"
               value={selectedTechnician}
               onChange={(e) => setSelectedTechnician(e.target.value)}
             >
@@ -222,9 +222,9 @@ export default function ReportsPage() {
             </select>
           </div>
           <div className="flex-1 min-w-[220px]">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Período</label>
+            <label className="block text-sm font-medium text-brand-text-body mb-1">Período</label>
             <select
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2 border border-brand-border rounded-lg focus:ring-2 focus:ring-brand-primary-light"
               value={selectedPeriod}
               onChange={(e) => handlePeriodChange(e.target.value as DatePeriod)}
             >
@@ -238,19 +238,19 @@ export default function ReportsPage() {
           {selectedPeriod === 'custom' && (
             <>
               <div className="flex-1 min-w-[150px]">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Data Início</label>
+                <label className="block text-sm font-medium text-brand-text-body mb-1">Data Início</label>
                 <input
                   type="date"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-brand-border rounded-lg focus:ring-2 focus:ring-brand-primary-light"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                 />
               </div>
               <div className="flex-1 min-w-[150px]">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Data Fim</label>
+                <label className="block text-sm font-medium text-brand-text-body mb-1">Data Fim</label>
                 <input
                   type="date"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 border border-brand-border rounded-lg focus:ring-2 focus:ring-brand-primary-light"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                 />
@@ -261,7 +261,7 @@ export default function ReportsPage() {
             <button 
               onClick={fetchReportData}
               disabled={isLoading}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition disabled:opacity-50"
+              className="bg-brand-primary-light hover:bg-brand-primary-hover text-white font-semibold py-2 px-6 rounded-lg transition disabled:opacity-50"
             >
               {isLoading ? 'Carregando...' : 'Aplicar Filtros'}
             </button>
@@ -269,8 +269,8 @@ export default function ReportsPage() {
         </div>
 
         {/* Abas */}
-        <div className="bg-white rounded-lg shadow">
-          <div className="border-b border-gray-200">
+        <div className="bg-brand-card rounded-lg shadow">
+          <div className="border-b border-brand-border">
             <nav className="flex flex-wrap gap-1 p-2">
               {tabs.map((tab) => (
                 <button
@@ -278,8 +278,8 @@ export default function ReportsPage() {
                   onClick={() => setActiveTab(tab.id)}
                   className={`px-4 py-2 rounded-lg font-medium transition ${
                     activeTab === tab.id
-                      ? 'bg-blue-600 text-white'
-                      : 'text-gray-600 hover:bg-gray-100'
+                      ? 'bg-brand-primary-light text-white'
+                      : 'text-brand-text-muted hover:bg-brand-page'
                   }`}
                 >
                   <span className="mr-2">{tab.icon}</span>
@@ -292,8 +292,8 @@ export default function ReportsPage() {
           <div className="p-4">
             {isLoading ? (
               <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-                <span className="ml-3 text-gray-600">Carregando dados...</span>
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-primary-light"></div>
+                <span className="ml-3 text-brand-text-muted">Carregando dados...</span>
               </div>
             ) : reportData ? (
               <>
@@ -303,7 +303,7 @@ export default function ReportsPage() {
                 {activeTab === 'alerts' && <AlertsTab data={reportData.alerts} />}
               </>
             ) : (
-              <div className="text-center py-12 text-gray-500">
+              <div className="text-center py-12 text-brand-text-muted">
                 <p>Selecione um técnico e um período para carregar os dados.</p>
               </div>
             )}

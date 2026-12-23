@@ -28,7 +28,7 @@ const formatTime = (minutes: number): string => {
 export default function OverviewTab({ data }: OverviewTabProps) {
   if (!data) {
     return (
-      <div className="text-center py-12 text-gray-500">
+      <div className="text-center py-12 text-brand-text-muted">
         <p className="text-lg">Nenhum dado disponível para o período selecionado</p>
       </div>
     )
@@ -74,17 +74,17 @@ export default function OverviewTab({ data }: OverviewTabProps) {
         {stats.map((stat) => {
           const Icon = stat.icon
           const borderColor = {
-            blue: 'border-blue-500',
-            green: 'border-green-500',
-            yellow: 'border-yellow-500',
-            red: 'border-red-500',
+            blue: 'border-brand-primary-light',
+            green: 'border-brand-success',
+            yellow: 'border-brand-warning',
+            red: 'border-brand-danger',
           }[stat.color]
 
           return (
-            <div key={stat.label} className={`bg-white rounded-lg shadow p-4 border-l-4 ${borderColor}`}>
+            <div key={stat.label} className={`bg-brand-card rounded-lg shadow p-4 border-l-4 ${borderColor}`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-500">{stat.label}</p>
+                  <p className="text-sm text-brand-text-muted">{stat.label}</p>
                   <p className="text-2xl font-bold">{stat.value}</p>
                 </div>
                 <Icon className={`w-8 h-8 text-${stat.color}-500`} />
@@ -103,10 +103,10 @@ export default function OverviewTab({ data }: OverviewTabProps) {
           }[stat.color]
 
           return (
-            <div key={stat.label} className={`bg-white rounded-lg shadow p-4 border-l-4 ${borderColor}`}>
+            <div key={stat.label} className={`bg-brand-card rounded-lg shadow p-4 border-l-4 ${borderColor}`}>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-gray-500">{stat.label}</p>
+                  <p className="text-sm text-brand-text-muted">{stat.label}</p>
                   <p className="text-2xl font-bold">{stat.value}</p>
                 </div>
               </div>

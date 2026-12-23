@@ -4,6 +4,7 @@ import Layout from '@/components/Layout'
 import api from '@/services/api'
 import { Alert, Technician } from '@/types'
 import toast from 'react-hot-toast'
+import { useAuthStore } from '@/store/auth'
 import { formatDistanceToNow } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -11,10 +12,10 @@ type AlertSeverity = 'low' | 'medium' | 'high' | 'critical'
 type AlertType = 'all' | 'active' | 'acknowledged'
 
 const severityColors: Record<AlertSeverity, { bg: string; text: string; border: string }> = {
-  low: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
-  medium: { bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200' },
-  high: { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
-  critical: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' },
+  low: { bg: 'bg-brand-primary-soft-bg', text: 'text-brand-primary', border: 'border-brand-primary-soft' },
+  medium: { bg: 'bg-brand-warning-soft', text: 'text-brand-warning-text', border: 'border-brand-warning' },
+  high: { bg: 'bg-brand-warning-soft', text: 'text-brand-warning-text', border: 'border-brand-warning' },
+  critical: { bg: 'bg-brand-danger-soft', text: 'text-brand-danger-text', border: 'border-brand-danger' },
 }
 
 const alertTypeDescriptions: Record<string, string> = {
@@ -30,6 +31,7 @@ const alertTypeDescriptions: Record<string, string> = {
 }
 
 export default function AlertsPage() {
+  const isAdmin = useAuthStore((state) => state.user?.role === 'admin')
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [technicians, setTechnicians] = useState<Record<string, Technician>>({})
   const [isLoading, setIsLoading] = useState(true)
@@ -107,12 +109,12 @@ export default function AlertsPage() {
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Alertas</h1>
-            <p className="text-gray-600">Monitoramento de alertas operacionais</p>
+            <h1 className="text-3xl font-bold text-brand-text-main">Alertas</h1>
+            <p className="text-brand-text-muted">Monitoramento de alertas operacionais</p>
           </div>
           {statsAlerts.critical > 0 && (
-            <div className="bg-red-100 border border-red-300 rounded-lg px-4 py-2">
-              <p className="text-red-800 font-semibold">
+            <div className="bg-brand-danger-soft border border-brand-danger rounded-lg px-4 py-2">
+              <p className="text-brand-danger-text font-semibold">
                 ⚠️ {statsAlerts.critical} alerta(s) crítico(s)
               </p>
             </div>
@@ -121,70 +123,70 @@ export default function AlertsPage() {
 
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-600 text-sm">Total de Alertas</p>
-            <p className="text-3xl font-bold text-gray-900 mt-2">
+          <div className="bg-brand-card rounded-lg shadow p-4">
+            <p className="text-brand-text-muted text-sm">Total de Alertas</p>
+            <p className="text-3xl font-bold text-brand-text-main mt-2">
               {statsAlerts.total}
             </p>
           </div>
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-600 text-sm">Alertas Ativos</p>
-            <p className="text-3xl font-bold text-red-600 mt-2">
+          <div className="bg-brand-card rounded-lg shadow p-4">
+            <p className="text-brand-text-muted text-sm">Alertas Ativos</p>
+            <p className="text-3xl font-bold text-brand-danger-text mt-2">
               {statsAlerts.active}
             </p>
           </div>
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-600 text-sm">Críticos</p>
-            <p className="text-3xl font-bold text-red-700 mt-2">
+          <div className="bg-brand-card rounded-lg shadow p-4">
+            <p className="text-brand-text-muted text-sm">Críticos</p>
+            <p className="text-3xl font-bold text-brand-danger-text mt-2">
               {statsAlerts.critical}
             </p>
           </div>
-          <div className="bg-white rounded-lg shadow p-4">
-            <p className="text-gray-600 text-sm">Reconhecidos</p>
-            <p className="text-3xl font-bold text-green-600 mt-2">
+          <div className="bg-brand-card rounded-lg shadow p-4">
+            <p className="text-brand-text-muted text-sm">Reconhecidos</p>
+            <p className="text-3xl font-bold text-brand-success-text mt-2">
               {statsAlerts.acknowledged}
             </p>
           </div>
         </div>
 
         {/* Distribuição de severidade */}
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">
+        <div className="bg-brand-card rounded-lg shadow p-6">
+          <h2 className="text-lg font-bold text-brand-text-main mb-4">
             Distribuição por Severidade
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-3 h-3 bg-red-600 rounded-full"></div>
+              <div className="w-3 h-3 bg-brand-danger-text rounded-full"></div>
               <div>
-                <p className="text-sm text-gray-600">Críticos</p>
-                <p className="text-2xl font-bold text-red-600">
+                <p className="text-sm text-brand-text-muted">Críticos</p>
+                <p className="text-2xl font-bold text-brand-danger-text">
                   {severityDistribution.critical}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-3 h-3 bg-orange-600 rounded-full"></div>
+              <div className="w-3 h-3 bg-brand-warning-text rounded-full"></div>
               <div>
-                <p className="text-sm text-gray-600">Altos</p>
-                <p className="text-2xl font-bold text-orange-600">
+                <p className="text-sm text-brand-text-muted">Altos</p>
+                <p className="text-2xl font-bold text-brand-warning-text">
                   {severityDistribution.high}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-3 h-3 bg-yellow-600 rounded-full"></div>
+              <div className="w-3 h-3 bg-brand-warning-text rounded-full"></div>
               <div>
-                <p className="text-sm text-gray-600">Médios</p>
-                <p className="text-2xl font-bold text-yellow-600">
+                <p className="text-sm text-brand-text-muted">Médios</p>
+                <p className="text-2xl font-bold text-brand-warning-text">
                   {severityDistribution.medium}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <div className="w-3 h-3 bg-blue-600 rounded-full"></div>
+              <div className="w-3 h-3 bg-brand-primary-light rounded-full"></div>
               <div>
-                <p className="text-sm text-gray-600">Baixos</p>
-                <p className="text-2xl font-bold text-blue-600">
+                <p className="text-sm text-brand-text-muted">Baixos</p>
+                <p className="text-2xl font-bold text-brand-primary-light">
                   {severityDistribution.low}
                 </p>
               </div>
@@ -193,17 +195,17 @@ export default function AlertsPage() {
         </div>
 
         {/* Filtros */}
-        <div className="bg-white rounded-lg shadow p-4 space-y-4">
+        <div className="bg-brand-card rounded-lg shadow p-4 space-y-4">
           <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700">Status</p>
+            <p className="text-sm font-medium text-brand-text-body">Status</p>
             <div className="flex gap-2">
               {(['active', 'acknowledged', 'all'] as const).map((type) => (
                 <button
                   onClick={() => setFilterType(type)}
                   className={`px-2 md:px-4 py-1 md:py-2 rounded-lg font-medium transition text-sm md:text-base ${
                     filterType === type
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                      ? 'bg-brand-primary-light text-white'
+                      : 'bg-brand-border-soft text-brand-text-body hover:bg-brand-border-strong'
                   }`}
                 >
                   {type === 'active' ? 'Ativos' : type === 'acknowledged' ? 'Reconhecidos' : 'Todos'}
@@ -213,7 +215,7 @@ export default function AlertsPage() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700">Severidade</p>
+            <p className="text-sm font-medium text-brand-text-body">Severidade</p>
             <div className="flex gap-2 flex-wrap">
               {(['all', 'critical', 'high', 'medium', 'low'] as const).map(
                 (severity) => (
@@ -222,8 +224,8 @@ export default function AlertsPage() {
                     onClick={() => setFilterSeverity(severity as any)}
                     className={`px-4 py-2 rounded-lg font-medium transition ${
                       filterSeverity === severity
-                        ? 'bg-blue-600 text-white'
-                        : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
+                        ? 'bg-brand-primary-light text-white'
+                        : 'bg-brand-border-soft text-brand-text-body hover:bg-brand-border-strong'
                     }`}
                   >
                     {severity === 'all'
@@ -245,13 +247,13 @@ export default function AlertsPage() {
         {/* Lista de alertas */}
         <div className="space-y-3">
           {isLoading ? (
-            <div className="bg-white rounded-lg shadow p-8 text-center">
-              <p className="text-gray-600">Carregando alertas...</p>
+            <div className="bg-brand-card rounded-lg shadow p-8 text-center">
+              <p className="text-brand-text-muted">Carregando alertas...</p>
             </div>
           ) : filteredAlerts.length === 0 ? (
-            <div className="bg-white rounded-lg shadow p-8 text-center">
-              <Bell size={48} className="mx-auto text-gray-400 mb-3" />
-              <p className="text-gray-600">Nenhum alerta encontrado</p>
+            <div className="bg-brand-card rounded-lg shadow p-8 text-center">
+              <Bell size={48} className="mx-auto text-brand-text-muted mb-3" />
+              <p className="text-brand-text-muted">Nenhum alerta encontrado</p>
             </div>
           ) : (
             filteredAlerts.map((alert) => {
@@ -280,19 +282,19 @@ export default function AlertsPage() {
                           <span
                             className={`text-xs font-bold px-2 py-1 rounded ${
                               alert.severity === 'critical'
-                                ? 'bg-red-600 text-white'
+                                ? 'bg-brand-danger-text text-white'
                                 : alert.severity === 'high'
-                                  ? 'bg-orange-600 text-white'
+                                  ? 'bg-brand-warning-text text-white'
                                   : alert.severity === 'medium'
-                                    ? 'bg-yellow-600 text-white'
-                                    : 'bg-blue-600 text-white'
+                                    ? 'bg-brand-warning-text text-white'
+                                    : 'bg-brand-primary-light text-white'
                             }`}
                           >
                             {alert.severity.toUpperCase()}
                           </span>
                         </div>
 
-                        <div className="space-y-1 text-sm text-gray-700">
+                        <div className="space-y-1 text-sm text-brand-text-body">
                           <p>
                             <strong>Tipo:</strong>{' '}
                             {alertTypeDescriptions[alert.alert_type] ||
@@ -322,12 +324,12 @@ export default function AlertsPage() {
 
                       <div className="flex items-center gap-2 ml-4">
                         {alert.is_acknowledged ? (
-                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-green-600 text-white rounded-full text-sm font-medium">
+                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-brand-success-text text-white rounded-full text-sm font-medium">
                             <Check size={16} />
                             Reconhecido
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-red-600 text-white rounded-full text-sm font-medium">
+                          <span className="inline-flex items-center gap-1 px-3 py-1 bg-brand-danger-text text-white rounded-full text-sm font-medium">
                             <AlertTriangle size={16} />
                             Ativo
                           </span>
@@ -336,13 +338,13 @@ export default function AlertsPage() {
                     </div>
 
                     {isExpanded && alert.description && (
-                      <div className="mt-4 pt-4 border-t border-gray-300">
-                        <p className="text-sm text-gray-700 mb-3">
+                      <div className="mt-4 pt-4 border-t border-brand-border">
+                        <p className="text-sm text-brand-text-body mb-3">
                           {alert.description}
                         </p>
 
                         {alert.metadata && (
-                          <details className="text-xs text-gray-600 bg-white bg-opacity-50 p-2 rounded">
+                          <details className="text-xs text-brand-text-muted bg-brand-card bg-opacity-50 p-2 rounded">
                             <summary className="cursor-pointer font-medium mb-2">
                               Dados Técnicos
                             </summary>
@@ -352,10 +354,10 @@ export default function AlertsPage() {
                           </details>
                         )}
 
-                        {!alert.is_acknowledged && (
+                        {!alert.is_acknowledged && isAdmin && (
                           <button
                             onClick={() => handleAcknowledge(alert.id)}
-                            className="mt-3 w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition"
+                            className="mt-3 w-full flex items-center justify-center gap-2 bg-brand-success-text hover:bg-brand-success-text text-white font-semibold py-2 px-4 rounded-lg transition"
                           >
                             <Check size={18} />
                             Reconhecer Alerta

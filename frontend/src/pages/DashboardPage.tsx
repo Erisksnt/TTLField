@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MapContainer, TileLayer, Marker, Tooltip, Circle, Popup, useMap, useMapEvents } from 'react-leaflet'
 import { Icon, divIcon, Marker as LeafletMarker } from 'leaflet'
 import { Link, useNavigate } from 'react-router-dom'
@@ -112,9 +112,15 @@ const createTechnicianMarkerIcon = (technician: Technician) => {
     .slice(0, 2)
     .toUpperCase() || '?'
 
-  const background = technician.is_online ? '#dbeafe' : '#f3f4f6'
-  const border = technician.is_online ? '#2563eb' : '#6b7280'
-  const color = technician.is_online ? '#1d4ed8' : '#374151'
+  const background = technician.is_online
+    ? 'var(--brand-primary-soft-bg)'
+    : 'var(--brand-bg-page)'
+  const border = technician.is_online
+    ? 'var(--brand-primary-light)'
+    : 'var(--brand-text-muted)'
+  const color = technician.is_online
+    ? 'var(--brand-primary)'
+    : 'var(--brand-text-main)'
 
   return divIcon({
     className: 'technician-marker-icon',
@@ -148,7 +154,7 @@ const createGroupIcon = (count: number) => {
     className: 'custom-group-icon',
     html: `
       <div style="
-        background-color: #9b59b6;
+        background-color: var(--brand-accent-purple-text);
         width: 32px;
         height: 32px;
         border-radius: 50%;
@@ -219,7 +225,7 @@ export default function DashboardPage() {
   // Estado para controlar quais grupos estão expandidos
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
 
-  const fetchTechnicians = async () => {
+  const fetchTechnicians = useCallback(async () => {
     try {
       const data = await api.getTechnicians(undefined, 0, 1000)
       setTechnicians(data)
@@ -232,9 +238,9 @@ export default function DashboardPage() {
     } catch (error) {
       console.error('Erro ao carregar técnicos:', error)
     }
-  }
+  }, [addresses])
 
-  const fetchGeofences = async () => {
+  const fetchGeofences = useCallback(async () => {
     try {
       const data = await api.getGeofences()
       setGeofences(data)
@@ -243,12 +249,12 @@ export default function DashboardPage() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
     fetchTechnicians()
     fetchGeofences()
-  }, [])
+  }, [fetchTechnicians, fetchGeofences])
 
   // Atualizar via WebSocket
   useEffect(() => {
@@ -265,7 +271,7 @@ export default function DashboardPage() {
         })
       }
     })
-  }, [lastPosition])
+  }, [lastPosition, addresses])
 
   useEffect(() => {
     if (mapZoom <= EXPAND_ZOOM_THRESHOLD) {
@@ -423,12 +429,12 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <div className="flex justify-between items-center">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-            <p className="text-gray-600">Monitoramento em tempo real</p>
+            <h1 className="text-3xl font-bold text-brand-text-main">Dashboard</h1>
+            <p className="text-brand-text-muted">Monitoramento em tempo real</p>
           </div>
           <button
             onClick={handleRefresh}
-            className="flex items-center gap-1 md:gap-2 bg-gray-500 hover:bg-gray-600 text-white font-semibold py-1.5 md:py-2 px-3 md:px-4 rounded-lg transition text-sm md:text-base"
+            className="flex items-center gap-1 md:gap-2 bg-brand-text-muted hover:bg-brand-text-main text-white font-semibold py-1.5 md:py-2 px-3 md:px-4 rounded-lg transition text-sm md:text-base"
           >
             <RefreshCw size={14} className="md:w-4 md:h-4" />
             <span className="hidden sm:inline">Recarregar</span>
@@ -436,36 +442,36 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-gray-600 text-sm font-medium">Técnicos Online</h3>
-            <p className="text-3xl font-bold text-blue-600 mt-2">{onlineTechnicians.length}</p>
+          <div className="bg-brand-card rounded-lg shadow p-6">
+            <h3 className="text-brand-text-muted text-sm font-medium">Técnicos Online</h3>
+            <p className="text-3xl font-bold text-brand-primary-light mt-2">{onlineTechnicians.length}</p>
           </div>
-          <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-gray-600 text-sm font-medium">Técnicos Offline</h3>
-            <p className="text-3xl font-bold text-gray-600 mt-2">{offlineTechnicians.length}</p>
+          <div className="bg-brand-card rounded-lg shadow p-6">
+            <h3 className="text-brand-text-muted text-sm font-medium">Técnicos Offline</h3>
+            <p className="text-3xl font-bold text-brand-text-muted mt-2">{offlineTechnicians.length}</p>
           </div>
-          <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-gray-600 text-sm font-medium">Usuarios em Geofences</h3>
-            <p className="text-3xl font-bold text-gray-900 mt-2">{techniciansInsideGeofences}</p>
+          <div className="bg-brand-card rounded-lg shadow p-6">
+            <h3 className="text-brand-text-muted text-sm font-medium">Usuarios em Geofences</h3>
+            <p className="text-3xl font-bold text-brand-text-main mt-2">{techniciansInsideGeofences}</p>
           </div>
-          <div className="bg-white rounded-lg shadow p-6">
-            <h3 className="text-gray-600 text-sm font-medium">Bateria Baixa</h3>
-            <p className="text-3xl font-bold text-yellow-600 mt-2">{lowBattery.length}</p>
+          <div className="bg-brand-card rounded-lg shadow p-6">
+            <h3 className="text-brand-text-muted text-sm font-medium">Bateria Baixa</h3>
+            <p className="text-3xl font-bold text-brand-warning-text mt-2">{lowBattery.length}</p>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-brand-card rounded-lg shadow p-6">
           <h2 className="text-xl font-bold mb-4">Mapa de Posições</h2>
           {isLoading ? (
             <div className="flex items-center justify-center h-96">
-              <Loader className="w-8 h-8 animate-spin text-blue-600" />
+              <Loader className="w-8 h-8 animate-spin text-brand-primary-light" />
             </div>
           ) : mapError ? (
-            <div className="flex flex-col items-center justify-center h-96 bg-gray-100 rounded-lg">
-              <AlertCircle className="w-12 h-12 text-red-500 mb-4" />
-              <p className="text-gray-700 font-medium mb-2">Erro ao carregar o mapa</p>
-              <p className="text-gray-500 text-sm mb-4">Não foi possível conectar ao servidor de mapas</p>
-              <button onClick={handleRetryMap} className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition">
+            <div className="flex flex-col items-center justify-center h-96 bg-brand-page rounded-lg">
+              <AlertCircle className="w-12 h-12 text-brand-danger-text mb-4" />
+              <p className="text-brand-text-body font-medium mb-2">Erro ao carregar o mapa</p>
+              <p className="text-brand-text-muted text-sm mb-4">Não foi possível conectar ao servidor de mapas</p>
+              <button onClick={handleRetryMap} className="flex items-center gap-2 bg-brand-primary-light hover:bg-brand-primary-hover text-white px-4 py-2 rounded-lg transition">
                 <RefreshCw size={16} />
                 Tentar novamente
               </button>
@@ -495,8 +501,12 @@ export default function DashboardPage() {
                         center={[parseFloat(geofence.center_latitude), parseFloat(geofence.center_longitude)]}
                         radius={geofence.radius || 500}
                         pathOptions={{
-                          color: geofence.is_active ? '#3b82f6' : '#999',
-                          fillColor: geofence.is_active ? '#3b82f6' : '#999',
+                          color: geofence.is_active
+                            ? 'var(--brand-primary-light)'
+                            : 'var(--brand-text-muted)',
+                          fillColor: geofence.is_active
+                            ? 'var(--brand-primary-light)'
+                            : 'var(--brand-text-muted)',
                           fillOpacity: 0.15,
                           weight: 1.5,
                         }}
@@ -504,9 +514,9 @@ export default function DashboardPage() {
                         <Tooltip sticky>
                           <div className="text-sm">
                             <p className="font-semibold">{geofence.name}</p>
-                            <p className="text-gray-600">Raio: {geofence.radius || 500} m</p>
+                            <p className="text-brand-text-muted">Raio: {geofence.radius || 500} m</p>
                             {geofence.address && (
-                              <p className="text-gray-500 text-xs mt-1 truncate max-w-[200px]">📍 {geofence.address}</p>
+                              <p className="text-brand-text-muted text-xs mt-1 truncate max-w-[200px]">📍 {geofence.address}</p>
                             )}
                           </div>
                         </Tooltip>
@@ -577,19 +587,19 @@ export default function DashboardPage() {
                       <Popup>
                         {isGroup ? (
                           <div className="text-sm max-w-xs">
-                            <p className="font-semibold text-gray-700 mb-2">🟣 {techs.length} técnicos nesta localização</p>
-                            <p className="text-xs text-gray-500 mb-2">Clique no marcador para expandir ou recolher</p>
+                            <p className="font-semibold text-brand-text-body mb-2">🟣 {techs.length} técnicos nesta localização</p>
+                            <p className="text-xs text-brand-text-muted mb-2">Clique no marcador para expandir ou recolher</p>
                             <div className="max-h-60 overflow-y-auto space-y-2">
                               {techs.map((tech) => (
                                 <div key={tech.id} className="flex items-center justify-between py-1 border-b last:border-0">
                                   <div>
-                                    <p className="font-medium text-gray-900">{tech.name}</p>
-                                    <p className="text-xs text-gray-500">{tech.employee_id}</p>
-                                    <p className="text-xs text-gray-500">Bateria: {tech.battery_level || 'N/A'}%</p>
+                                    <p className="font-medium text-brand-text-main">{tech.name}</p>
+                                    <p className="text-xs text-brand-text-muted">{tech.employee_id}</p>
+                                    <p className="text-xs text-brand-text-muted">Bateria: {tech.battery_level || 'N/A'}%</p>
                                   </div>
                                   <Link
                                     to={`/reports?technicianId=${tech.id}`}
-                                    className="ml-2 text-blue-600 hover:text-blue-800 text-xs font-medium whitespace-nowrap"
+                                    className="ml-2 text-brand-primary-light hover:text-brand-primary-deep text-xs font-medium whitespace-nowrap"
                                   >
                                     📊 Relatório
                                   </Link>
@@ -610,37 +620,37 @@ export default function DashboardPage() {
         </div>
 
         {/* Técnicos Online */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-brand-card rounded-lg shadow p-6">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <span className="w-3 h-3 bg-green-500 rounded-full inline-block"></span>
+            <span className="w-3 h-3 bg-brand-success-soft0 rounded-full inline-block"></span>
             Técnicos Online
           </h2>
           <div className="space-y-2 max-h-96 overflow-y-auto">
             {onlineTechnicians.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">Nenhum técnico online no momento</p>
+              <p className="text-brand-text-muted text-center py-8">Nenhum técnico online no momento</p>
             ) : (
               onlineTechnicians.map((technician) => (
                 <button
                   key={technician.id}
                   type="button"
                   onClick={() => handleTechnicianSelect(technician)}
-                  className="flex w-full items-center justify-between p-3 border rounded-lg hover:bg-gray-50 transition text-left"
+                  className="flex w-full items-center justify-between p-3 border rounded-lg hover:bg-brand-page transition text-left"
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900">{technician.name}</p>
-                    <p className="text-sm text-gray-600">{technician.employee_id}</p>
+                    <p className="font-semibold text-brand-text-main">{technician.name}</p>
+                    <p className="text-sm text-brand-text-muted">{technician.employee_id}</p>
                     {addresses[technician.id] && (
-                      <p className="text-xs text-gray-500 mt-1 break-words" title={addresses[technician.id]}>
+                      <p className="text-xs text-brand-text-muted mt-1 break-words" title={addresses[technician.id]}>
                         📍 {addresses[technician.id]}
                       </p>
                     )}
                   </div>
                   <div className="flex items-center gap-4 flex-shrink-0 ml-4">
-                    <span className="text-sm text-gray-600">🔋 {technician.battery_level || 'N/A'}%</span>
-                    <span className="text-xs text-gray-400">
+                    <span className="text-sm text-brand-text-muted">🔋 {technician.battery_level || 'N/A'}%</span>
+                    <span className="text-xs text-brand-text-muted">
                       {timeAgo(technician.last_seen)}
                     </span>
-                    <span className="inline-block w-2 h-2 bg-green-500 rounded-full"></span>
+                    <span className="inline-block w-2 h-2 bg-brand-success-soft0 rounded-full"></span>
                   </div>
                 </button>
               ))
@@ -649,37 +659,37 @@ export default function DashboardPage() {
         </div>
 
         {/* Técnicos Offline */}
-        <div className="bg-white rounded-lg shadow p-6">
+        <div className="bg-brand-card rounded-lg shadow p-6">
           <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <span className="w-3 h-3 bg-gray-400 rounded-full inline-block"></span>
+            <span className="w-3 h-3 bg-brand-text-muted rounded-full inline-block"></span>
             Técnicos Offline
           </h2>
           <div className="space-y-2 max-h-96 overflow-y-auto">
             {offlineTechnicians.length === 0 ? (
-              <p className="text-gray-500 text-center py-8">Nenhum técnico offline</p>
+              <p className="text-brand-text-muted text-center py-8">Nenhum técnico offline</p>
             ) : (
               offlineTechnicians.map((technician) => (
                 <button
                   key={technician.id}
                   type="button"
                   onClick={() => handleTechnicianSelect(technician)}
-                  className="flex w-full items-center justify-between p-3 border rounded-lg hover:bg-gray-50 transition text-left"
+                  className="flex w-full items-center justify-between p-3 border rounded-lg hover:bg-brand-page transition text-left"
                 >
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold text-gray-900">{technician.name}</p>
-                    <p className="text-sm text-gray-600">{technician.employee_id}</p>
+                    <p className="font-semibold text-brand-text-main">{technician.name}</p>
+                    <p className="text-sm text-brand-text-muted">{technician.employee_id}</p>
                     {addresses[technician.id] && (
-                      <p className="text-xs text-gray-500 mt-1 break-words" title={addresses[technician.id]}>
+                      <p className="text-xs text-brand-text-muted mt-1 break-words" title={addresses[technician.id]}>
                         📍 {addresses[technician.id]}
                       </p>
                     )}
                   </div>
                   <div className="flex items-center gap-4 flex-shrink-0 ml-4">
-                    <span className="text-sm text-gray-600">🔋 {technician.battery_level || 'N/A'}%</span>
-                    <span className="text-xs text-gray-400">
+                    <span className="text-sm text-brand-text-muted">🔋 {technician.battery_level || 'N/A'}%</span>
+                    <span className="text-xs text-brand-text-muted">
                       {timeAgo(technician.last_seen)}
                     </span>
-                    <span className="inline-block w-2 h-2 bg-gray-400 rounded-full"></span>
+                    <span className="inline-block w-2 h-2 bg-brand-text-muted rounded-full"></span>
                   </div>
                 </button>
               ))
@@ -695,24 +705,24 @@ function TechnicianPopup({ technician, address }: { technician: Technician; addr
   const navigate = useNavigate()
 
   return (
-    <div className="text-sm max-w-xs rounded-lg border border-gray-200 bg-white p-3 shadow-sm">
+    <div className="text-sm max-w-xs rounded-lg border border-brand-border bg-brand-card p-3 shadow-sm">
       <div className="space-y-2">
         <div>
-          <p className="font-semibold text-gray-900">{technician.name}</p>
-          <p className="text-gray-600 text-sm">{technician.employee_id}</p>
+          <p className="font-semibold text-brand-text-main">{technician.name}</p>
+          <p className="text-brand-text-muted text-sm">{technician.employee_id}</p>
         </div>
-        <div className="text-gray-600 text-sm space-y-1">
+        <div className="text-brand-text-muted text-sm space-y-1">
           <p>Endereço: {address || `${technician.latitude?.toFixed(4) || 'N/A'}, ${technician.longitude?.toFixed(4) || 'N/A'}`}</p>
           <p>Bateria: {technician.battery_level || 'N/A'}%</p>
           <p>Últ. GPS: {timeAgo(technician.last_seen)}</p>
         </div>
-        <p className={`text-xs font-medium ${technician.is_online ? 'text-green-600' : 'text-gray-500'}`}>
+        <p className={`text-xs font-medium ${technician.is_online ? 'text-brand-success-text' : 'text-brand-text-muted'}`}>
           {technician.is_online ? '🟢 Online' : '🔴 Offline'}
         </p>
         <button
           type="button"
           onClick={() => navigate(`/reports?technicianId=${technician.id}`)}
-          className="w-full mt-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-2 rounded transition"
+          className="w-full mt-2 bg-brand-primary-light hover:bg-brand-primary-hover text-white text-xs font-medium px-3 py-2 rounded transition"
         >
           Ver relatórios
         </button>

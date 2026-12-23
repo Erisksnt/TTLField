@@ -3,7 +3,7 @@ export interface User {
   email: string
   username: string
   full_name?: string
-  role: 'user' | 'manager' | 'admin' | 'supervisor'
+  role: 'admin' | 'viewer'
   is_active: boolean
   created_at: string
   updated_at: string

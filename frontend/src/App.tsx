@@ -4,7 +4,6 @@ import { Toaster } from 'react-hot-toast'
 import { useEffect, useState } from 'react'
 import { useAuthStore } from '@/store/auth'
 import LoginPage from '@/pages/LoginPage'
-import RegisterPage from '@/pages/RegisterPage'
 import DashboardPage from '@/pages/DashboardPage'
 import TechniciansPage from '@/pages/TechniciansPage'
 import AlertsPage from '@/pages/AlertsPage'
@@ -28,10 +27,10 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-brand-page">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Carregando...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-primary-light mx-auto"></div>
+          <p className="mt-4 text-brand-text-muted">Carregando...</p>
         </div>
       </div>
     )
@@ -39,18 +38,13 @@ function App() {
 
   return (
     <Router>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-brand-page">
         <Routes>
           {/* Rotas PÚBLICAS (sem ProtectedRoute) */}
           <Route
             path="/login"
             element={!isAuthenticated ? <LoginPage /> : <Navigate to="/" />}
           />
-          <Route
-            path="/register"
-            element={!isAuthenticated ? <RegisterPage /> : <Navigate to="/" />}
-          />
-
           {/* Rotas PROTEGIDAS (com ProtectedRoute) */}
           <Route
             path="/"

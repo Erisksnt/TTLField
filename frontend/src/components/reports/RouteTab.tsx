@@ -1,6 +1,6 @@
 import { MapContainer, TileLayer, Polyline, Marker, Tooltip } from 'react-leaflet'
 import { Icon, latLngBounds } from 'leaflet'
-import { Fragment, useState, useEffect, useMemo } from 'react'
+import { Fragment, useState, useEffect, useMemo, useCallback } from 'react'
 
 // Ícones para os marcadores
 const startIcon = new Icon({
@@ -207,16 +207,16 @@ export default function RouteTab({ data }: RouteTabProps) {
     return { totalDistance, totalTime, maxSpeed, avgSpeed, totalPoints: visiblePoints.length }
   }, [visibleJourneys])
 
-  const getRoutePositions = (journey: { points: RoutePoint[]; journeyIndex: number }) => {
+  const getRoutePositions = useCallback((journey: { points: RoutePoint[]; journeyIndex: number }) => {
     const rawPositions: [number, number][] = journey.points.map((point) => [point.latitude, point.longitude] as [number, number])
     const matchedMap = Array.isArray(data) ? undefined : (data?.matched_routes || {})
     const matchedPositions = matchedMap ? matchedMap[journey.journeyIndex] : undefined
     return matchedPositions && matchedPositions.length >= 2 ? matchedPositions : rawPositions
-  }
+  }, [data])
 
   const routePositions = useMemo((): [number, number][] => {
     return visibleJourneys.flatMap((journey) => getRoutePositions(journey))
-  }, [visibleJourneys, data])
+  }, [visibleJourneys, getRoutePositions])
 
   const routeBounds = useMemo(() => {
     if (routePositions.length === 0) return undefined
@@ -237,7 +237,7 @@ export default function RouteTab({ data }: RouteTabProps) {
   // --- RENDERIZAÇÃO ---
   if (!data || data.length < 2) {
     return (
-      <div className="text-center py-12 text-gray-500">
+      <div className="text-center py-12 text-brand-text-muted">
         <p className="text-lg">Nenhuma rota encontrada para o período selecionado</p>
         <p className="text-sm mt-1">Selecione um técnico e um período com pelo menos duas posições registradas.</p>
       </div>
@@ -245,14 +245,14 @@ export default function RouteTab({ data }: RouteTabProps) {
   }
 
   if (trips.length === 0) {
-    return <div className="text-center py-12 text-gray-500">Carregando dados...</div>
+    return <div className="text-center py-12 text-brand-text-muted">Carregando dados...</div>
   }
 
   return (
     <div>
       {/* MAPA */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-gray-700">Visualização da rota</div>
+        <div className="text-sm font-medium text-brand-text-body">Visualização da rota</div>
         <div className="flex gap-2">
           <button
             type="button"
@@ -261,7 +261,7 @@ export default function RouteTab({ data }: RouteTabProps) {
               setSelectedTrips(new Set(trips.map((trip) => trip.journeyIndex)))
             }}
             className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-              viewMode === 'combined' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              viewMode === 'combined' ? 'bg-brand-primary-light text-white' : 'bg-brand-page text-brand-text-body hover:bg-brand-border-soft'
             }`}
           >
             Rota combinada
@@ -270,7 +270,7 @@ export default function RouteTab({ data }: RouteTabProps) {
             type="button"
             onClick={() => setViewMode('individual')}
             className={`rounded-full px-3 py-1.5 text-sm font-medium transition ${
-              viewMode === 'individual' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+              viewMode === 'individual' ? 'bg-brand-primary-light text-white' : 'bg-brand-page text-brand-text-body hover:bg-brand-border-soft'
             }`}
           >
             Viagens individuais
@@ -292,14 +292,14 @@ export default function RouteTab({ data }: RouteTabProps) {
 
           {viewMode === 'combined' ? (
             <Fragment>
-              <Polyline positions={routePositions} color="#3b82f6" weight={4} opacity={0.8} />
+              <Polyline positions={routePositions} color="var(--brand-primary-light)" weight={4} opacity={0.8} />
               {visibleJourneys.length > 0 && (
                 <Fragment>
                   <Marker position={[visibleJourneys[0].startPoint.latitude, visibleJourneys[0].startPoint.longitude]} icon={startIcon}>
                     <Tooltip sticky>
                       <div className="text-sm">
-                        <p className="font-semibold text-green-700">Início</p>
-                        <p className="text-gray-600">{formatDateTime(visibleJourneys[0].startPoint.timestamp)}</p>
+                        <p className="font-semibold text-brand-success-text">Início</p>
+                        <p className="text-brand-text-muted">{formatDateTime(visibleJourneys[0].startPoint.timestamp)}</p>
                       </div>
                     </Tooltip>
                   </Marker>
@@ -307,8 +307,8 @@ export default function RouteTab({ data }: RouteTabProps) {
                   <Marker position={[visibleJourneys[visibleJourneys.length - 1].endPoint.latitude, visibleJourneys[visibleJourneys.length - 1].endPoint.longitude]} icon={endIcon}>
                     <Tooltip sticky>
                       <div className="text-sm">
-                        <p className="font-semibold text-red-700">Fim</p>
-                        <p className="text-gray-600">{formatDateTime(visibleJourneys[visibleJourneys.length - 1].endPoint.timestamp)}</p>
+                        <p className="font-semibold text-brand-danger-text">Fim</p>
+                        <p className="text-brand-text-muted">{formatDateTime(visibleJourneys[visibleJourneys.length - 1].endPoint.timestamp)}</p>
                       </div>
                     </Tooltip>
                   </Marker>
@@ -323,13 +323,13 @@ export default function RouteTab({ data }: RouteTabProps) {
 
               return (
                 <Fragment key={journeyIndex}>
-                  <Polyline positions={positions} color="#3b82f6" weight={4} opacity={0.8} />
+                  <Polyline positions={positions} color="var(--brand-primary-light)" weight={4} opacity={0.8} />
 
                   <Marker position={[startPoint.latitude, startPoint.longitude]} icon={startIcon}>
                     <Tooltip sticky>
                       <div className="text-sm">
-                        <p className="font-semibold text-green-700">Início - {label}</p>
-                        <p className="text-gray-600">{formatDateTime(startPoint.timestamp)}</p>
+                        <p className="font-semibold text-brand-success-text">Início - {label}</p>
+                        <p className="text-brand-text-muted">{formatDateTime(startPoint.timestamp)}</p>
                       </div>
                     </Tooltip>
                   </Marker>
@@ -337,8 +337,8 @@ export default function RouteTab({ data }: RouteTabProps) {
                   <Marker position={[endPoint.latitude, endPoint.longitude]} icon={endIcon}>
                     <Tooltip sticky>
                       <div className="text-sm">
-                        <p className="font-semibold text-red-700">Fim - {label}</p>
-                        <p className="text-gray-600">{formatDateTime(endPoint.timestamp)}</p>
+                        <p className="font-semibold text-brand-danger-text">Fim - {label}</p>
+                        <p className="text-brand-text-muted">{formatDateTime(endPoint.timestamp)}</p>
                       </div>
                     </Tooltip>
                   </Marker>
@@ -352,20 +352,20 @@ export default function RouteTab({ data }: RouteTabProps) {
       {/* LISTA DE VIAGENS COM CHECKBOXES */}
       <div className="mt-6">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-lg font-semibold text-gray-800">Viagens</h3>
-          <label className="flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+          <h3 className="text-lg font-semibold text-brand-text-main">Viagens</h3>
+          <label className="flex items-center gap-2 text-sm text-brand-text-body cursor-pointer">
             <input
               type="checkbox"
               checked={selectedTrips.size === trips.length && trips.length > 0}
               onChange={toggleAll}
-              className="w-4 h-4 text-blue-600"
+              className="w-4 h-4 text-brand-primary-light"
             />
             Selecionar todas
           </label>
         </div>
 
         {loadingAddresses ? (
-          <div className="text-gray-500 text-sm">Carregando endereços...</div>
+          <div className="text-brand-text-muted text-sm">Carregando endereços...</div>
         ) : (
           <div className="space-y-2 max-h-80 overflow-y-auto border rounded-lg p-2">
             {trips.map((trip, idx) => {
@@ -374,28 +374,28 @@ export default function RouteTab({ data }: RouteTabProps) {
                 <div
                   key={trip.journeyIndex}
                   className={`flex items-start gap-3 p-2 rounded-lg transition ${
-                    isChecked ? 'bg-blue-50' : 'bg-gray-50'
+                    isChecked ? 'bg-brand-primary-soft-bg' : 'bg-brand-page'
                   }`}
                 >
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => toggleTrip(trip.journeyIndex)}
-                    className="mt-1 w-4 h-4 text-blue-600"
+                    className="mt-1 w-4 h-4 text-brand-primary-light"
                   />
                   <div className="flex-1 text-sm">
-                    <div className="font-medium text-gray-800">
+                    <div className="font-medium text-brand-text-main">
                       Viagem {idx + 1}
                     </div>
-                    <div className="mt-1 text-xs text-gray-500">
+                    <div className="mt-1 text-xs text-brand-text-muted">
                       {formatTimeOnly(trip.startPoint.timestamp)} → {formatTimeOnly(trip.endPoint.timestamp)}
                     </div>
-                    <div className="text-gray-600">
-                      <span className="font-semibold text-green-600">Saída:</span>{' '}
+                    <div className="text-brand-text-muted">
+                      <span className="font-semibold text-brand-success-text">Saída:</span>{' '}
                       {trip.startAddress || '...'}
                     </div>
-                    <div className="text-gray-600">
-                      <span className="font-semibold text-red-600">Chegada:</span>{' '}
+                    <div className="text-brand-text-muted">
+                      <span className="font-semibold text-brand-danger-text">Chegada:</span>{' '}
                       {trip.endAddress || '...'}
                     </div>
                   </div>
@@ -408,20 +408,20 @@ export default function RouteTab({ data }: RouteTabProps) {
 
       {/* ESTATÍSTICAS (apenas viagens visíveis) */}
       <div className="mt-4 grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gray-50 rounded-lg p-3 text-center">
-          <p className="text-sm text-gray-500">Distância</p>
+        <div className="bg-brand-page rounded-lg p-3 text-center">
+          <p className="text-sm text-brand-text-muted">Distância</p>
           <p className="text-lg font-bold">{stats.totalDistance.toFixed(2)} km</p>
         </div>
-        <div className="bg-gray-50 rounded-lg p-3 text-center">
-          <p className="text-sm text-gray-500">Tempo em movimento</p>
+        <div className="bg-brand-page rounded-lg p-3 text-center">
+          <p className="text-sm text-brand-text-muted">Tempo em movimento</p>
           <p className="text-lg font-bold">{formatDuration(stats.totalTime)}</p>
         </div>
-        <div className="bg-gray-50 rounded-lg p-3 text-center">
-          <p className="text-sm text-gray-500">Velocidade Média</p>
+        <div className="bg-brand-page rounded-lg p-3 text-center">
+          <p className="text-sm text-brand-text-muted">Velocidade Média</p>
           <p className="text-lg font-bold">{stats.avgSpeed.toFixed(1)} km/h</p>
         </div>
-        <div className="bg-gray-50 rounded-lg p-3 text-center">
-          <p className="text-sm text-gray-500">Velocidade Máxima</p>
+        <div className="bg-brand-page rounded-lg p-3 text-center">
+          <p className="text-sm text-brand-text-muted">Velocidade Máxima</p>
           <p className="text-lg font-bold">{stats.maxSpeed.toFixed(1)} km/h</p>
         </div>
       </div>
