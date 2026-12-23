@@ -24,6 +24,18 @@ def upgrade() -> None:
     limpeza de retenção de dados (WHERE timestamp < cutoff) rodar de
     forma performática mesmo com a tabela grande.
     """
+    op.create_table(
+        'geofence_events',
+        sa.Column('id', sa.String(), nullable=False),
+        sa.Column('device_id', sa.Integer(), nullable=False),
+        sa.Column('geofence_id', sa.String(), nullable=False),
+        sa.Column('event_type', sa.String(), nullable=False),
+        sa.Column('timestamp', sa.DateTime(), nullable=False),
+        sa.Column('latitude', sa.Float(), nullable=False),
+        sa.Column('longitude', sa.Float(), nullable=False),
+        sa.ForeignKeyConstraint(['geofence_id'], ['geofences.id']),
+        sa.PrimaryKeyConstraint('id'),
+    )
     op.create_index(
         'idx_geofence_events_timestamp',
         'geofence_events',
@@ -34,3 +46,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_index('idx_geofence_events_timestamp', table_name='geofence_events')
+    op.drop_table('geofence_events')

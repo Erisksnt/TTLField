@@ -93,7 +93,6 @@ async def seed_admin_user():
             full_name=admin_config["full_name"],
             role="admin",
             is_active=True,
-            is_admin=True,
         )
 
         session.add(admin_user)

@@ -15,7 +15,7 @@ class User(Base):
     full_name = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
     is_admin = Column(Boolean, default=False)
-    role = Column(String, default="user")  # user, manager, admin, supervisor
+    role = Column(String, default="viewer")  # admin ou viewer
     
     # Auditoria
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

@@ -6,6 +6,7 @@ from app.models.geofence import Geofence
 from app.models.alert import Alert
 from app.models.event import Event
 from app.models.geofence_event import GeofenceEvent
+from app.models.invite import Invite
 
 __all__ = [
     "User",
@@ -16,4 +17,5 @@ __all__ = [
     "Alert",
     "Event",
     "GeofenceEvent",
+    "Invite",
 ]

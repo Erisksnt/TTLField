@@ -88,6 +88,7 @@ async def init_db() -> None:
     from app.models.alert import Alert
     from app.models.device import Device
     from app.models.event import Event
+    from app.models.invite import Invite
     from app.models.token_blacklist import TokenBlacklist
     
     async with engine.begin() as conn:
