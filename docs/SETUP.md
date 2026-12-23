@@ -1,25 +1,26 @@
-# Setup Detalhado - ISP Tracker Platform
+# Setup Detalhado - Total Links - Rastreamento Inteligente
 
 ## Pré-requisitos
 
 ### Sistema
-- Linux/Mac/Windows com WSL
+
+- Linux / Mac / Windows (com WSL2 ou Docker Desktop)
 - Git
 - Docker & Docker Compose
 
 ### Versões
+
 - Docker: 20.10+
 - Docker Compose: 2.0+
-- Node.js: 18+
+- Node.js: 20+ (ou 18+)
 - Python: 3.11+
 
 ## Instalação Local (Development)
 
 ### 1. Clonar Repositório
-
 ```bash
-git clone <repo-url> isp-tracker-platform
-cd isp-tracker-platform
+git clone <repo-url> TTLField
+cd TTLField
 ```
 
 ### 2. Configurar Variáveis de Ambiente
@@ -27,61 +28,51 @@ cd isp-tracker-platform
 ```bash
 # Copiar arquivo de exemplo
 cp .env.example .env
-
-# Editar com valores da sua infraestrutura
-# Valores padrão já estão bons para desenvolvimento
 ```
+Ajustes principais no `.env` para **desenvolvimento local**:
+
+```env
+ENVIRONMENT=development
+APP_ENV=development
+DEBUG=true
+ENABLE_API_DOCS=true
+VITE_API_URL=/api
+```
+
+> **Produção (AWS):** use `ENVIRONMENT=production`, `APP_ENV=production`, `DEBUG=false` e `ENABLE_API_DOCS=false` para manter `/docs`, `/redoc` e `/openapi.json` desabilitados (`404`).
 
 ### 3. Iniciar com Docker Compose
 
 ```bash
 # Build e iniciar todos os serviços
-docker-compose up -d
-
+docker compose up -d --build
 # Verificar se todos estão rodando
-docker-compose ps
-
+docker compose ps
 # Ver logs
-docker-compose logs -f backend
-docker-compose logs -f frontend
+docker compose logs -f backend
+docker compose logs -f frontend
 ```
 
 ### 4. Aguardar Inicialização
 
 ```bash
-# Esperar ~30s para o banco de dados estar pronto
-# Backend iniciará automaticamente
-
+# Esperar ~30s para o banco de dados estar pronto (healthy)
 # Verificar saúde do backend
 curl http://localhost:8000/health
 ```
-
 ### 5. Acessar Aplicação
 
-- **Dashboard**: http://localhost:5173
-- **API Docs**: http://localhost:8000/docs
+- **Dashboard (via Nginx)**: http://localhost:5173
+- **API Docs (apenas em `dev`/`development` com `ENABLE_API_DOCS=true`)**: http://localhost:8000/docs
 - **Traccar**: http://localhost:8082
 - **PostgreSQL**: localhost:5432 (database client necessário)
 
-### 6. Fazer Login
+### 6. Autenticação e Usuários
 
-**Credenciais Demo:**
-```
-Email: admin@example.com
-Senha: password123
-```
+O cadastro público aberto foi **desativado** por segurança. O acesso segue o modelo **invite-only** com RBAC (`admin` / `viewer`).
 
-Para criar novo usuário, acessar:
-```bash
-curl -X POST http://localhost:8000/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "seu@email.com",
-    "username": "seu_usuario",
-    "password": "senha_segura_123",
-    "full_name": "Seu Nome"
-  }'
-```
+- Utilize o usuário administrador configurado no seed/ambiente inicial (`@totallinks.com.br`).
+- Novos usuários são adicionados exclusivamente via fluxo de **convite** por um administrador.
 
 ## Desenvolvimento
 
@@ -91,16 +82,12 @@ curl -X POST http://localhost:8000/auth/register \
 
 ```bash
 cd backend
-
 # Criar virtual environment
 python -m venv venv
-
 # Ativar (Linux/Mac)
 source venv/bin/activate
-
-# Ativar (Windows)
+# Ativar (Windows PowerShell)
 venv\Scripts\activate
-
 # Instalar dependências
 pip install -r requirements.txt
 ```
@@ -110,118 +97,119 @@ pip install -r requirements.txt
 ```bash
 # Com auto-reload
 uvicorn app.main:app --reload --port 8000
-
-# Acessar swagger docs
-open http://localhost:8000/docs
+# Acessar Swagger docs (requer ENVIRONMENT=development e ENABLE_API_DOCS=true)
+# http://localhost:8000/docs
 ```
-
 #### Criar Migrations (Alembic)
-
 ```bash
 # Gerar migration automática
 alembic revision --autogenerate -m "Descrição da mudança"
-
 # Aplicar migrations
 alembic upgrade head
-
 # Reverter
 alembic downgrade -1
 ```
-
 #### Testes
-
 ```bash
 # Executar testes
 pytest
-
 # Com cobertura
 pytest --cov=app --cov-report=html
-
 # Específico
 pytest tests/test_auth.py -v
 ```
-
 ### Frontend
 
-#### Setup Inicial
+### Setup Inicial
 
 ```bash
 cd frontend
-
 # Instalar dependências
-npm install
-
-# ou com yarn
-yarn install
+npm ci
 ```
-
 #### Executar em Development
 
 ```bash
 # Dev server com hot reload
 npm run dev
-
 # Acessar
-open http://localhost:5173
+# http://localhost:5173
 ```
-
 #### Build para Produção
-
 ```bash
 npm run build
-
 # Preview do build
 npm run preview
 ```
+#### Nginx e Headers de Segurança
+O container do frontend serve o build estático via **Nginx** na porta interna `8080`, usando:
+
+- `frontend/nginx.conf`: proxy reverso para `/api/` e `/ws`, cache longo apenas em `/assets/` e revalidação curta para imagens da raiz (`public/`).
+
+- `frontend/security-headers.conf`: snippet incluído nos blocos `location` para manter `CSP`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` e `Permissions-Policy`.
+Para validar a sintaxe do Nginx:
+
+```bash
+docker compose run --rm frontend nginx -t
+```
 
 #### Linting e Formatting
-
 ```bash
 # Lint
 npm run lint
-
-# Format (com Prettier - adicionar se necessário)
+# Format (com Prettier)
 npx prettier --write "src/**/*.{ts,tsx}"
 ```
-
 ## Troubleshooting
 
 ### Problema: Porta já em uso
 
+
 ```bash
-# Encontrar processo usando a porta
+# Linux/Mac
 lsof -i :8000
 lsof -i :5173
-
-# Matar processo
 kill -9 <PID>
+# Windows (PowerShell)
+Get-NetTCPConnection -LocalPort 8000,5173 -ErrorAction SilentlyContinue
 ```
 
 ### Problema: Banco de dados não conecta
 
 ```bash
 # Verificar se postgres está rodando
-docker-compose logs postgres
-
+docker compose logs db
 # Reiniciar
-docker-compose restart postgres
-
-# Limpar volumes (⚠️ apaga dados)
-docker-compose down -v
-docker-compose up -d
+docker compose restart db
+# Limpar volumes (apaga dados locais)
+docker compose down -v
+docker compose up -d
 ```
+### Problema: Frontend não consegue conectar à API (CSP / CORS)
+- Confirme se `VITE_API_URL=/api` está definido no `.env` e faça rebuild do frontend (`docker compose up -d --build frontend`).
 
-### Problema: Frontend não consegue conectar à API
+- Verifique se o backend está saudável: `curl http://localhost:8000/health`.
 
-```bash
-# Verificar se backend está rodando
-curl http://localhost:8000/health
+- Caso precise chamar `http://localhost:8000` direto em desenvolvimento, adicione `http://localhost:8000 ws://localhost:8000` ao `connect-src` do `frontend/security-headers.conf`.
 
-# Verificar CORS settings em app/config.py
-# Adicionar frontend URL se necessário
-```
+### Problema: `/docs` retorna `404 Not Found`
+- Confirme no container se as variáveis foram carregadas:
+
+  ```bash
+  docker compose exec backend env | grep -E "APP_ENV|ENVIRONMENT|ENABLE_API_DOCS"
+  ```
+
+- Recrie o container após alterar o `.env`:
+
+  ```bash
+  docker compose up -d --force-recreate backend
+  ```
+
+- Em `production`, retornar `404` é o comportamento esperado.
 
 ### Problema: Dependências com problema
+
+
 
 ```bash
 # Limpar cache npm
@@ -233,220 +221,96 @@ npm install
 pip cache purge
 pip install -r requirements.txt --force-reinstall
 ```
-
 ## Estrutura de Branches
-
-```
+```text
 main                    # Produção (stable)
   ├── develop          # Desenvolvimento (staging)
   │   ├── feature/...  # Novas features
   │   ├── fix/...      # Correções
   │   └── chore/...    # Manutenção
 ```
-
 ## Commits Convencionais
+```text
 
-```
 feat: nova feature
 fix: correção de bug
 docs: atualização de documentação
-style: formatação de código
+style: formatação de código / UI
 refactor: refatoração de código
 perf: melhoria de performance
 test: adição de testes
-chore: tarefas de manutenção
+chore: tarefas de manutenção / infra
 ```
-
 ## CI/CD Setup
 
 ### GitHub Actions
-
 Criar arquivo `.github/workflows/main.yml`:
-
 ```yaml
 name: CI/CD
-
 on:
   push:
     branches: [ main, develop ]
   pull_request:
     branches: [ develop ]
-
 jobs:
   test-backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
       - run: pip install -r backend/requirements.txt
       - run: pytest backend/tests
-
   test-frontend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-      - run: cd frontend && npm install
-      - run: npm run lint
-      - run: npm run build
-
+          node-version: '20'
+      - run: cd frontend && npm ci
+      - run: cd frontend && npm run lint
+      - run: cd frontend && npm run build
   deploy:
     if: github.ref == 'refs/heads/main'
     needs: [test-backend, test-frontend]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v4
       - name: Deploy to production
-        run: |
-          # Seu script de deploy
-          echo "Deploying to production..."
+        run: echo "Deploying to production..."
 ```
-
-## Ambiente de Staging
-
-```bash
-# Criar arquivo docker-compose.staging.yml
-# com configurações para staging
-docker-compose -f docker-compose.staging.yml up -d
-```
-
 ## Monitoramento
-
-### Logs em Produção
-
+### Logs
 ```bash
-# Ver logs de todos os serviços
-docker-compose logs -f
-
-# Apenas backend
-docker-compose logs -f backend
-
-# Com timestamps
-docker-compose logs --timestamps -f
+# Todos os serviços
+docker compose logs -f
+# Apenas backend com timestamps
+docker compose logs --timestamps -f backend
 ```
 
 ### Health Checks
-
 ```bash
 # Backend
 curl -X GET http://localhost:8000/health
-
 # Frontend
 curl -I http://localhost:5173
-
 # Database
-docker-compose exec postgres pg_isready -U tracker_user
+docker compose exec db pg_isready -U tracker_user
 ```
-
 ## Backup & Restore
-
 ### Backup do Banco de Dados
-
 ```bash
-# Fazer dump
-docker-compose exec postgres pg_dump -U tracker_user isp_tracker > backup.sql
-
-# Comprimir
+docker compose exec db pg_dump -U tracker_user isp_tracker > backup.sql
 gzip backup.sql
 ```
-
 ### Restore do Banco de Dados
-
 ```bash
-# Descomprimir
 gunzip backup.sql.gz
-
-# Restaurar
-docker-compose exec -T postgres psql -U tracker_user isp_tracker < backup.sql
+docker compose exec -T db psql -U tracker_user isp_tracker < backup.sql
 ```
-
-## Performance Tuning
-
-### Backend
-```python
-# Em app/config.py
-DATABASE_POOL_SIZE=20  # Aumentar para mais conexões
-DATABASE_MAX_OVERFLOW=10
-DATABASE_POOL_RECYCLE=3600
-```
-
-### Frontend
-```javascript
-// Vite config
-build: {
-  minify: 'terser',
-  terserOptions: {
-    compress: {
-      drop_console: true
-    }
-  }
-}
-```
-
-### Database
-```sql
--- Criar índices adicionais conforme necessário
-CREATE INDEX idx_positions_technician_desc ON positions(technician_id, timestamp DESC);
-CREATE INDEX idx_alerts_technician_active ON alerts(technician_id) WHERE is_active = true;
-```
-
-## Upgrade de Versões
-
-### Python Packages
-
-```bash
-# Verificar atualizações
-pip list --outdated
-
-# Atualizar específico
-pip install --upgrade fastapi
-
-# Atualizar requirements.txt
-pip freeze > backend/requirements.txt
-```
-
-### Node Packages
-
-```bash
-# Verificar atualizações
-npm outdated
-
-# Atualizar específico
-npm install react@latest
-
-# Atualizar tudo
-npm update
-```
-
-## Dúvidas Frequentes
-
-### P: Como resetar o banco de dados?
-R: `docker-compose down -v && docker-compose up -d`
-
-### P: Como acessar o terminal do container?
-R: `docker-compose exec backend bash`
-
-### P: Como mudar a porta?
-R: Editar `.env` ou `docker-compose.yml`
-
-### P: Posso usar em produção assim?
-R: Não. Ver seção de Deployment e segurança.
-
-## Próximos Passos
-
-1. ✅ Setup local concluído
-2. ☐ Explorar API em http://localhost:8000/docs
-3. ☐ Criar técnicos de teste
-4. ☐ Simular rastreamento mobile
-5. ☐ Configurar alertas
-6. ☐ Criar geofences
-
 ## Suporte
-
-- 📧 Email: suporte@isp-tracker.local
-- 💬 Issues: GitHub
-- 📚 Docs: `/docs`
+- Email: suporte@totallinks.com.br
+- Issues: GitHub
+- Docs: `/docs`
